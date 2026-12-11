@@ -1,0 +1,39 @@
+# ─── Dependências / build ────────────────────────────────────────────────────
+node_modules/
+.next/
+.next-*/
+out/
+build/
+dist/
+
+# Cliente Prisma gerado (recriado por `prisma generate` no postinstall)
+src/generated/
+
+# ─── Ambiente (NUNCA versionar) ──────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ─── Logs e caches ───────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+.cache/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# ─── Testes ──────────────────────────────────────────────────────────────────
+/test-results/
+/playwright-report/
+/blob-report/
+.last-run.json
+
+# ─── Sistema operacional / editores ──────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# ─── Vercel ──────────────────────────────────────────────────────────────────
+.vercel

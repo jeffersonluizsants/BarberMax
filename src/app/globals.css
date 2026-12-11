@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+/**
+ * BarberMax — Design tokens
+ *
+ * Paleta: carvão profundo + latão (brass) + creme.
+ * Transmite sofisticação sem cair no clichê de "barber pole" vermelho/azul.
+ */
+@theme {
+  --color-ink-950: #08090a;
+  --color-ink-900: #0e1012;
+  --color-ink-800: #16181b;
+  --color-ink-700: #1f2226;
+  --color-ink-600: #2b2f35;
+  --color-ink-500: #3d424a;
+  --color-ink-400: #5c626c;
+  --color-ink-300: #868d99;
+  --color-ink-200: #b4bac4;
+  --color-ink-100: #d9dde3;
+  --color-ink-50: #f1f3f5;
+
+  --color-brass-600: #8a6a2f;
+  --color-brass-500: #a8833d;
+  --color-brass-400: #c19a4e;
+  --color-brass-300: #d4b06a;
+  --color-brass-200: #e6cf9b;
+
+  --color-cream-50: #fbf8f2;
+  --color-cream-100: #f5f0e6;
+  --color-cream-200: #e9e1d1;
+
+  --color-status-pending: #c19a4e;
+  --color-status-confirmed: #4a9d7c;
+  --color-status-progress: #4a7fb5;
+  --color-status-done: #5c626c;
+  --color-status-canceled: #b5544a;
+  --color-status-noshow: #8a5a8f;
+
+  --font-display: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 0.75rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-ink-700);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-ink-950);
+    color: var(--color-ink-100);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Foco visível e consistente — acessibilidade não é opcional. */
+  :focus-visible {
+    outline: 2px solid var(--color-brass-400);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-brass-500);
+    color: var(--color-ink-950);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  /* Respeita quem prefere menos animação. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  /* Filete dourado usado como divisor decorativo. */
+  .rule-brass {
+    background-image: linear-gradient(
+      to right,
+      transparent,
+      var(--color-brass-500),
+      transparent
+    );
+  }
+
+  .surface {
+    background-color: color-mix(in oklab, var(--color-ink-900) 92%, white);
+    border: 1px solid var(--color-ink-700);
+  }
+
+  .surface-raised {
+    background-color: var(--color-ink-800);
+    border: 1px solid var(--color-ink-600);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  }
+
+  .label-eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-brass-400);
+  }
+}
