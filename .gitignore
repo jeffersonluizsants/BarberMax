@@ -37,3 +37,12 @@ Thumbs.db
 
 # ─── Vercel ──────────────────────────────────────────────────────────────────
 .vercel
+
+# Artefatos locais de SQLite/libSQL (nunca versionar)
+*.db
+*.db-wal
+*.db-shm
+auth
+auth-wal
+db
+db-wal
