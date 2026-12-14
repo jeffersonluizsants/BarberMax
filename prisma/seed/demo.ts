@@ -174,6 +174,11 @@ export async function seedDemo(): Promise<void> {
           salePriceCents: product.sale,
           isActive: true,
           trackStock: true,
+          isVisibleInStore: product.sale !== null,
+          storeDescription:
+            product.sale !== null
+              ? `${product.name} para uso profissional e em casa.`
+              : null,
         },
         select: { id: true },
       });

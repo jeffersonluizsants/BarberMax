@@ -35,6 +35,23 @@ export const PERMISSIONS = {
   "team:read": "Consultar a equipe e o desempenho",
   "team:write": "Cadastrar, editar e desativar funcionários",
   "orders:read": "Consultar pedidos da loja",
+  "orders:write": "Processar pedidos, pagamentos e entregas",
+  "store:read:self": "Ver a loja de produtos",
+  "store:order:self": "Comprar e acompanhar os próprios pedidos",
+
+  // Fidelidade
+  "loyalty:read:self": "Ver a própria carteira de pontos e selos",
+  "loyalty:redeem:self": "Resgatar recompensas com os próprios pontos",
+  "loyalty:read": "Consultar a fidelidade de qualquer cliente",
+  "loyalty:write": "Validar resgates e benefícios do cartão",
+  "loyalty:manage": "Configurar pontos, metas e catálogo de recompensas",
+
+  // Assinaturas
+  "subscriptions:read:self": "Ver planos e a própria assinatura",
+  "subscriptions:subscribe:self": "Solicitar assinatura e cancelar a própria",
+  "subscriptions:read": "Consultar assinantes, uso e mensalidades",
+  "subscriptions:write": "Confirmar mensalidades, renovar e cancelar assinaturas",
+  "subscriptions:manage": "Criar e editar planos de assinatura",
 
   // Clientes
   "customers:read": "Consultar clientes",
@@ -52,9 +69,11 @@ export const PERMISSIONS = {
   "settings:read": "Ver configurações da barbearia",
   "settings:write": "Editar configurações da barbearia",
 
+  // Relatórios
+  "reports:read": "Consultar relatórios e indicadores",
+
   // Administração da plataforma
-  "users:read": "Consultar todos os usuários",
-  "users:write": "Criar e editar usuários",
+  "users:read": "Consultar todos os usuários",  "users:write": "Criar e editar usuários",
   "users:deactivate": "Desativar e reativar contas",
   "roles:manage": "Gerenciar permissões",
   "audit:read": "Consultar auditoria",
@@ -110,6 +129,12 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "appointments:read:self",
     "appointments:create:self",
     "appointments:cancel:self",
+    "loyalty:read:self",
+    "loyalty:redeem:self",
+    "store:read:self",
+    "store:order:self",
+    "subscriptions:read:self",
+    "subscriptions:subscribe:self",
   ],
 
   /**
@@ -123,7 +148,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "appointments:read:own",
     "appointments:transition:own",
     "customers:read",
-    "orders:read",
+    "loyalty:read",
+    "subscriptions:read",
   ],
 
   /**
@@ -141,6 +167,11 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "customers:write",
     "stock:read",
     "orders:read",
+    "orders:write",
+    "loyalty:read",
+    "loyalty:write",
+    "subscriptions:read",
+    "subscriptions:write",
   ],
 
   PROFESSIONAL: [
@@ -166,9 +197,15 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "finance:write",
     "settings:read",
     "settings:write",
+    "reports:read",
     "team:read",
     "team:write",
     "orders:read",
+    "orders:write",
+    "loyalty:read",
+    "loyalty:write",
+    "subscriptions:read",
+    "subscriptions:write",
   ],
 
   ADMIN: ALL_PERMISSIONS,

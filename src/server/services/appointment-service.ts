@@ -712,6 +712,10 @@ export async function transitionAppointment(params: {
   reason?: string | null;
   /** Pagamento informado ao concluir (opcional). */
   payment?: CompletionPaymentInput | null;
+  /** Benefício do cartão fidelidade a consumir neste atendimento. */
+  useStampRewardId?: string | null;
+  /** Assinatura a consumir neste atendimento. */
+  useSubscriptionId?: string | null;
 }): Promise<{
   status: AppointmentStatus;
   deducted: { productName: string; quantity: number; unit: string }[];
@@ -733,6 +737,8 @@ export async function transitionAppointment(params: {
         startsAt: true,
         code: true,
         priceCents: true,
+        usedStampRewardId: true,
+        coveredBySubscriptionId: true,
         customer: { select: { name: true } },
         items: { select: { nameSnapshot: true }, take: 1 },
       },
@@ -791,11 +797,51 @@ export async function transitionAppointment(params: {
       }));
 
       /**
+       * Benefício do cartão fidelidade.
+       *
+       * Quando o profissional escolhe usar um corte grátis, o benefício é
+       * consumido na MESMA transação e o atendimento é registrado sem cobrança.
+       * Se o atendimento já tinha um benefício vinculado, ele também zera.
+       */
+      let coveredByBenefit =
+        Boolean(current.usedStampRewardId) ||
+        Boolean(current.coveredBySubscriptionId);
+
+      const loyaltyService = await import("./loyalty-service");
+
+      if (params.useStampRewardId && params.useSubscriptionId) {
+        throw errors.validation(
+          "Escolha apenas um benefício: cartão fidelidade ou assinatura.",
+        );
+      }
+
+      if (params.useStampRewardId) {
+        await loyaltyService.attachStampRewardToAppointment(tx, {
+          appointmentId: params.appointmentId,
+          rewardId: params.useStampRewardId,
+          actorUserId: params.actorUserId,
+        });
+        coveredByBenefit = true;
+      }
+
+      if (params.useSubscriptionId) {
+        const subscriptionService = await import("./subscription-service");
+        await subscriptionService.attachSubscriptionToAppointment(tx, {
+          appointmentId: params.appointmentId,
+          subscriptionId: params.useSubscriptionId,
+          actorUserId: params.actorUserId,
+        });
+        coveredByBenefit = true;
+      }
+
+      /**
        * Receita do atendimento.
        *
        * O pagamento pode vir da UI (forma + pago/pendente). Sem informação,
        * assume recebido em dinheiro — comportamento esperado de quem está
        * fechando o caixa no balcão.
+       *
+       * Atendimento coberto pelo cartão: valor zero, sem pagamento nem receita.
        */
       const financeService = await import("./finance-service");
       const income = await financeService.createIncomeForAppointment(tx, {
@@ -805,9 +851,17 @@ export async function transitionAppointment(params: {
         customerName: current.customer.name,
         serviceName: current.items[0]?.nameSnapshot ?? "Serviço",
         actorUserId: params.actorUserId,
-        payment: params.payment ?? { markPaid: true, method: "CASH" },
+        payment: coveredByBenefit
+          ? { markPaid: true, method: "CASH", amountCents: 0 }
+          : (params.payment ?? { markPaid: true, method: "CASH" }),
       });
       revenueCents = income.status === "PAID" ? income.amountCents : 0;
+
+      // Pontos e selo só nascem com atendimento concluído e pago.
+      await loyaltyService.awardAppointmentLoyalty(tx, {
+        appointmentId: params.appointmentId,
+        actorUserId: params.actorUserId,
+      });
     }
 
     await tx.appointmentStatusHistory.create({

@@ -84,6 +84,7 @@ function BusinessDataForm({
     cancelMinHours: String(settings.cancelMinHours),
     rescheduleMinHours: String(settings.rescheduleMinHours),
     noShowFee: centsToInput(settings.noShowFeeCents),
+    orderReservationTtlHours: String(settings.orderReservationTtlHours),
     aboutText: settings.aboutText ?? "",
   });
 
@@ -125,6 +126,7 @@ function BusinessDataForm({
       cancelMinHours: Number(form.cancelMinHours),
       rescheduleMinHours: Number(form.rescheduleMinHours),
       noShowFeeCents,
+      orderReservationTtlHours: Number(form.orderReservationTtlHours),
     };
 
     setBusy(true);
@@ -345,6 +347,22 @@ function BusinessDataForm({
               inputMode="decimal"
               value={form.noShowFee}
               onChange={(e) => set("noShowFee", e.target.value)}
+            />
+          </FormField>
+
+          <FormField
+            label="Reserva de pedidos (h)"
+            htmlFor="order-ttl"
+            hint="Tempo que o estoque fica reservado até a retirada."
+            error={fieldErrors.orderReservationTtlHours?.[0]}
+          >
+            <Input
+              id="order-ttl"
+              type="number"
+              min={1}
+              max={720}
+              value={form.orderReservationTtlHours}
+              onChange={(e) => set("orderReservationTtlHours", e.target.value)}
             />
           </FormField>
         </div>

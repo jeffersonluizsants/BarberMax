@@ -25,8 +25,12 @@ const NAV: NavItem[] = [
   },
   { href: "/painel/servicos", label: "Serviços", permission: "services:write" },
   { href: "/painel/clientes", label: "Clientes", permission: "customers:read" },
+  { href: "/painel/fidelidade", label: "Fidelidade", permission: "loyalty:read" },
+  { href: "/painel/pedidos", label: "Pedidos", permission: "orders:read" },
+  { href: "/painel/assinaturas", label: "Assinaturas", permission: "subscriptions:read" },
   { href: "/painel/estoque", label: "Estoque", permission: "stock:read" },
   { href: "/painel/financeiro", label: "Financeiro", permission: "finance:read" },
+  { href: "/painel/relatorios", label: "Relatórios", permission: "reports:read" },
   { href: "/painel/equipe", label: "Equipe", permission: "team:read" },
   {
     href: "/painel/configuracoes",

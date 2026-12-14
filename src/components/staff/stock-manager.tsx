@@ -668,6 +668,12 @@ function ProductFormModal({
   const [supplier, setSupplier] = useState(product?.supplier ?? "");
   const [trackStock, setTrackStock] = useState(product?.trackStock ?? true);
   const [isActive, setIsActive] = useState(product?.isActive ?? true);
+  const [isVisibleInStore, setIsVisibleInStore] = useState(
+    product?.isVisibleInStore ?? false,
+  );
+  const [storeDescription, setStoreDescription] = useState(
+    product?.storeDescription ?? "",
+  );
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -702,6 +708,8 @@ function ProductFormModal({
       supplier: supplier.trim() || null,
       trackStock,
       isActive,
+      isVisibleInStore,
+      storeDescription: storeDescription.trim() || null,
       ...(!isEdit ? { initialQuantity: Number(initialQuantity) || 0 } : {}),
     };
 
@@ -871,6 +879,20 @@ function ProductFormModal({
           />
         </FormField>
 
+        <FormField
+          label="Descrição para a loja"
+          htmlFor="pstore-desc"
+          hint="Se preenchida, substitui a descrição interna na vitrine."
+        >
+          <Textarea
+            id="pstore-desc"
+            rows={2}
+            value={storeDescription}
+            onChange={(event) => setStoreDescription(event.target.value)}
+            maxLength={2000}
+          />
+        </FormField>
+
         <div className="space-y-3 rounded-lg border border-ink-700 bg-ink-950/40 p-4">
           <Switch
             id="trackStock"
@@ -878,6 +900,13 @@ function ProductFormModal({
             onChange={setTrackStock}
             label="Controlar estoque"
             description="Desligue para itens que não precisam de saldo (ex.: materiais por empreitada)."
+          />
+          <Switch
+            id="isVisibleInStore"
+            checked={isVisibleInStore}
+            onChange={setIsVisibleInStore}
+            label="Exibir na loja do cliente"
+            description="Requer preço de venda definido."
           />
           <Switch
             id="isActive"

@@ -148,6 +148,97 @@ export async function seedReference(): Promise<void> {
     console.info("[seed] Configuração da barbearia já existia (preservada).");
   }
 
+  // ── Programa de fidelidade ────────────────────────────────────────────────
+  await prisma.loyaltyProgram.upsert({
+    where: { id: "1" },
+    update: {},
+    create: { id: "1" },
+  });
+
+  // Catálogo inicial: criado apenas uma vez. Depois, o administrador edita
+  // pela UI e o seed nunca sobrescreve as regras comerciais.
+  const rewardCount = await prisma.loyaltyReward.count();
+  if (rewardCount === 0) {
+    const defaults = [
+      { name: "Desconto de R$ 10", costPoints: 50, kind: "DISCOUNT", valueCents: 1000, sortOrder: 1 },
+      { name: "Sobrancelha grátis", costPoints: 80, kind: "FREE_SERVICE", sortOrder: 2 },
+      { name: "Produto selecionado", costPoints: 100, kind: "PRODUCT", sortOrder: 3 },
+      { name: "Barba grátis", costPoints: 120, kind: "FREE_SERVICE", sortOrder: 4 },
+      { name: "Corte grátis", costPoints: 150, kind: "FREE_SERVICE", sortOrder: 5 },
+      { name: "Kit de produtos", costPoints: 250, kind: "KIT", sortOrder: 6 },
+    ];
+    await prisma.loyaltyReward.createMany({
+      data: defaults.map((reward) => ({
+        name: reward.name,
+        costPoints: reward.costPoints,
+        kind: reward.kind as never,
+        valueCents: reward.valueCents ?? null,
+        sortOrder: reward.sortOrder,
+      })),
+    });
+    console.info("[seed] Catálogo inicial de recompensas criado.");
+  } else {
+    console.info("[seed] Catálogo de recompensas já existia (preservado).");
+  }
+
+  // ── Planos de assinatura (sugestões comerciais iniciais) ──────────────────
+  const planCount = await prisma.subscriptionPlan.count();
+  if (planCount === 0) {
+    const plans = [
+      {
+        name: "Essencial",
+        description: "Para quem corta toda semana.",
+        priceCents: 7990,
+        includedServices: 4,
+        benefits: ["Agendamento prioritário", "Benefícios exclusivos"],
+        sortOrder: 1,
+      },
+      {
+        name: "Premium",
+        description: "Mais flexibilidade no mês.",
+        priceCents: 10990,
+        includedServices: 6,
+        productDiscountPercentBps: 1000,
+        benefits: [
+          "Agendamento prioritário",
+          "10% de desconto em produtos selecionados",
+          "Benefícios exclusivos",
+        ],
+        sortOrder: 2,
+      },
+      {
+        name: "VIP",
+        description: "Uso intenso, sem preocupação.",
+        priceCents: 14990,
+        includedServices: 10,
+        productDiscountPercentBps: 1500,
+        benefits: [
+          "Agendamento prioritário",
+          "15% de desconto em produtos selecionados",
+          "Benefícios exclusivos",
+        ],
+        sortOrder: 3,
+      },
+    ];
+
+    for (const plan of plans) {
+      await prisma.subscriptionPlan.create({
+        data: {
+          name: plan.name,
+          description: plan.description,
+          priceCents: plan.priceCents,
+          includedServices: plan.includedServices,
+          productDiscountPercentBps: plan.productDiscountPercentBps ?? 0,
+          benefits: plan.benefits,
+          sortOrder: plan.sortOrder,
+        },
+      });
+    }
+    console.info("[seed] Planos de assinatura iniciais criados.");
+  } else {
+    console.info("[seed] Planos de assinatura já existiam (preservados).");
+  }
+
   // ── Horário de funcionamento padrão ───────────────────────────────────────
   // Domingo fechado; segunda a sábado 09:00–19:00 com pausa às 12:00–13:00.
   const defaultHours = [

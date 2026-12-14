@@ -276,6 +276,9 @@ function ServiceFormModal({
   const [bufferAfter, setBufferAfter] = useState(String(service?.bufferAfterMin ?? 0));
   const [isActive, setIsActive] = useState(service?.isActive ?? true);
   const [autoConsume, setAutoConsume] = useState(service?.autoConsumeStock ?? false);
+  const [loyaltyPoints, setLoyaltyPoints] = useState(
+    service?.loyaltyPointsOverride != null ? String(service.loyaltyPointsOverride) : "",
+  );
   const [professionalIds, setProfessionalIds] = useState<string[]>(
     service?.professionals.map((p) => p.id) ?? meta.professionals.map((p) => p.id),
   );
@@ -322,6 +325,7 @@ function ServiceFormModal({
       bufferAfterMin: Number(bufferAfter) || 0,
       isActive,
       autoConsumeStock: autoConsume,
+      loyaltyPointsOverride: loyaltyPoints.trim() ? Number(loyaltyPoints) : null,
       professionalIds,
       consumption: autoConsume
         ? consumption
@@ -431,6 +435,22 @@ function ServiceFormModal({
             />
           </FormField>
         </div>
+
+        <FormField
+          label="Pontos de fidelidade"
+          htmlFor="loyalty-points"
+          error={fieldErrors.loyaltyPointsOverride?.[0]}
+          hint="Opcional. Vazio usa a pontuação geral do programa. Use 0 para não pontuar."
+        >
+          <Input
+            id="loyalty-points"
+            type="number"
+            min={0}
+            value={loyaltyPoints}
+            onChange={(e) => setLoyaltyPoints(e.target.value)}
+            placeholder="10"
+          />
+        </FormField>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField

@@ -45,6 +45,8 @@ export type ProductRow = {
   supplier: string | null;
   isActive: boolean;
   trackStock: boolean;
+  isVisibleInStore: boolean;
+  storeDescription: string | null;
   isLowStock: boolean;
   stockValueCents: number;
   createdAt: string;
@@ -83,6 +85,8 @@ function toProductRow(row: {
   supplier: string | null;
   isActive: boolean;
   trackStock: boolean;
+  isVisibleInStore: boolean;
+  storeDescription: string | null;
   createdAt: Date;
   updatedAt: Date;
 }): ProductRow {
@@ -100,6 +104,8 @@ function toProductRow(row: {
     costCents: row.costCents,
     salePriceCents: row.salePriceCents,
     supplier: row.supplier,
+    isVisibleInStore: row.isVisibleInStore,
+    storeDescription: row.storeDescription,
     isActive: row.isActive,
     trackStock: row.trackStock,
     isLowStock:
@@ -145,6 +151,8 @@ export async function listProducts(params?: {
       costCents: true,
       salePriceCents: true,
       supplier: true,
+      isVisibleInStore: true,
+      storeDescription: true,
       isActive: true,
       trackStock: true,
       createdAt: true,
@@ -207,6 +215,8 @@ export async function createProduct(
         imageUrl: input.imageUrl ?? null,
         trackStock: input.trackStock,
         isActive: input.isActive,
+        isVisibleInStore: input.isVisibleInStore ?? false,
+        storeDescription: input.storeDescription ?? null,
       },
       select: { id: true, name: true },
     });
@@ -314,6 +324,12 @@ export async function updateProduct(
           ? { trackStock: input.trackStock }
           : {}),
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        ...(input.isVisibleInStore !== undefined
+          ? { isVisibleInStore: input.isVisibleInStore }
+          : {}),
+        ...(input.storeDescription !== undefined
+          ? { storeDescription: input.storeDescription ?? null }
+          : {}),
       },
     });
 

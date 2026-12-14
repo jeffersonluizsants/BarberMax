@@ -54,6 +54,9 @@ export const productCreateSchema = z.object({
     .or(z.literal("").transform(() => null)),
   trackStock: z.boolean().default(true),
   isActive: z.boolean().default(true),
+  /** Vitrine da loja: independente de estar ativo no controle interno. */
+  isVisibleInStore: z.boolean().default(false),
+  storeDescription: z.string().trim().max(2000).optional().nullable(),
 });
 
 export const productUpdateSchema = productCreateSchema

@@ -3,6 +3,7 @@ import { CalendarDays, Clock, TrendingUp, Users } from "lucide-react";
 import { requirePagePermission } from "@/server/auth/guards";
 import { listAgenda } from "@/server/services/appointment-service";
 import { getBusinessSettings } from "@/server/services/availability-service";
+import { getDashboardAlerts } from "@/server/services/report-service";
 import { prisma } from "@/server/db/client";
 import { toLocalDateString, localToUtc, addDaysToDateString } from "@/domain/time";
 import { formatCents, formatShortDate, formatTimeRange } from "@/lib/format";
@@ -24,7 +25,8 @@ export default async function StaffDashboardPage() {
 
   const agenda = await listAgenda({ date: today });
 
-  const [completedToday, monthAppointments, lowStock] = await Promise.all([
+  const [completedToday, monthAppointments, lowStock, dayPaid, monthPaid, alerts] =
+    await Promise.all([
     prisma.appointment.findMany({
       where: {
         serviceDate: localToUtc(today, "00:00", settings.timezone),
@@ -57,10 +59,33 @@ export default async function StaffDashboardPage() {
       },
       take: 50,
     }),
+    prisma.financialTransaction.aggregate({
+      where: {
+        type: "INCOME",
+        status: "PAID",
+        paidAt: {
+          gte: localToUtc(today, "00:00", settings.timezone),
+          lte: localToUtc(today, "23:59:59", settings.timezone),
+        },
+      },
+      _sum: { amountCents: true },
+    }),
+    prisma.financialTransaction.aggregate({
+      where: {
+        type: "INCOME",
+        status: "PAID",
+        paidAt: {
+          gte: localToUtc(monthStart, "00:00", settings.timezone),
+          lte: localToUtc(monthEnd, "23:59:59", settings.timezone),
+        },
+      },
+      _sum: { amountCents: true },
+    }),
+    getDashboardAlerts(),
   ]);
 
-  const dayRevenue = completedToday.reduce((sum, a) => sum + a.priceCents, 0);
-  const monthRevenue = monthAppointments.reduce((sum, a) => sum + a.priceCents, 0);
+  const dayRevenue = dayPaid._sum.amountCents ?? 0;
+  const monthRevenue = monthPaid._sum.amountCents ?? 0;
 
   const lowStockItems = lowStock.filter(
     (product) => Number(product.currentStock) <= Number(product.minStock),
@@ -86,7 +111,7 @@ export default async function StaffDashboardPage() {
     {
       label: "Faturamento do dia",
       value: formatCents(dayRevenue),
-      hint: "somente concluídos",
+      hint: "receitas pagas",
       icon: TrendingUp,
     },
     {
@@ -133,6 +158,39 @@ export default async function StaffDashboardPage() {
           );
         })}
       </div>
+
+      <section className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <PendingLink
+          href="/painel/pedidos"
+          label="Pedidos em andamento"
+          value={alerts.pendingOrders}
+        />
+        <PendingLink
+          href="/painel/fidelidade"
+          label="Resgates a validar"
+          value={alerts.pendingRedemptions}
+        />
+        <PendingLink
+          href="/painel/assinaturas"
+          label="Assinaturas inadimplentes"
+          value={alerts.overdueSubscriptions}
+        />
+        <PendingLink
+          href="/painel/financeiro"
+          label="Lançamentos pendentes"
+          value={alerts.pendingPayments}
+        />
+        <PendingLink
+          href="/painel/fidelidade"
+          label="Benefícios do cartão disponíveis"
+          value={alerts.availableStampRewards}
+        />
+        <PendingLink
+          href="/painel/assinaturas"
+          label="Assinaturas ativas"
+          value={alerts.activeSubscriptions}
+        />
+      </section>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-5">
         {/* Próximos atendimentos */}
@@ -249,5 +307,33 @@ export default async function StaffDashboardPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+function PendingLink({
+  href,
+  label,
+  value,
+}: {
+  href: string;
+  label: string;
+  value: number;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex items-center justify-between gap-3 rounded-md border border-ink-700 bg-ink-900 px-3.5 py-2.5 text-sm transition hover:border-brass-500/50 hover:bg-ink-800"
+    >
+      <span className="text-ink-300">{label}</span>
+      <span
+        className={
+          value > 0
+            ? "font-mono text-base text-brass-300"
+            : "font-mono text-base text-ink-500"
+        }
+      >
+        {value}
+      </span>
+    </Link>
   );
 }

@@ -49,6 +49,14 @@ export const serviceSchema = z.object({
   sortOrder: z.number().int().min(0).max(9999).default(0),
   isActive: z.boolean().default(true),
   autoConsumeStock: z.boolean().default(false),
+  /** Pontos de fidelidade específicos; null usa a regra do programa. */
+  loyaltyPointsOverride: z
+    .number()
+    .int()
+    .min(0, "Não pode ser negativo.")
+    .max(10_000, "Valor acima do limite.")
+    .optional()
+    .nullable(),
   /** Produtos consumidos por atendimento (aplicado só se autoConsumeStock). */
   consumption: z.array(serviceConsumptionSchema).max(50).default([]),
   /** Profissionais habilitados a executar o serviço. */

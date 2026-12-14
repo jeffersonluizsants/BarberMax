@@ -33,6 +33,8 @@ const bodySchema = z.object({
   ]),
   reason: z.string().max(300).optional().nullable(),
   payment: completionPaymentSchema.optional(),
+  useStampRewardId: z.string().uuid().optional().nullable(),
+  useSubscriptionId: z.string().uuid().optional().nullable(),
 });
 
 export async function POST(
@@ -89,6 +91,8 @@ export async function POST(
       actorRole: auth.user.roles[0] ?? "PROFESSIONAL",
       reason: parsed.data.reason ?? null,
       payment,
+      useStampRewardId: parsed.data.useStampRewardId ?? null,
+      useSubscriptionId: parsed.data.useSubscriptionId ?? null,
     });
 
     return jsonOk({

@@ -109,6 +109,8 @@ export function AgendaBoard({ data }: { data: AgendaData }) {
     appointmentId: string,
     target: string,
     payment?: { method?: string; markPaid?: boolean; amountCents?: number | null },
+    useStampRewardId?: string | null,
+    useSubscriptionId?: string | null,
   ) {
     setBusyId(appointmentId);
     setFeedback(null);
@@ -118,7 +120,12 @@ export function AgendaBoard({ data }: { data: AgendaData }) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ target, ...(payment ? { payment } : {}) }),
+          body: JSON.stringify({
+            target,
+            ...(payment ? { payment } : {}),
+            ...(useStampRewardId ? { useStampRewardId } : {}),
+            ...(useSubscriptionId ? { useSubscriptionId } : {}),
+          }),
         },
       );
 
@@ -352,8 +359,14 @@ export function AgendaBoard({ data }: { data: AgendaData }) {
           appointment={completionTarget}
           canHandlePayment={data.canHandlePayment}
           onClose={() => setCompletionTarget(null)}
-          onConfirm={async (payment) => {
-            await transition(completionTarget.id, "COMPLETED", payment);
+          onConfirm={async (payment, useStampRewardId, useSubscriptionId) => {
+            await transition(
+              completionTarget.id,
+              "COMPLETED",
+              payment,
+              useStampRewardId,
+              useSubscriptionId,
+            );
             setCompletionTarget(null);
           }}
         />
@@ -1103,31 +1116,95 @@ function CompletionModal({
   appointment: AppointmentSummary;
   canHandlePayment: boolean;
   onClose: () => void;
-  onConfirm: (payment: {
-    method: string;
-    markPaid: boolean;
-    amountCents: number;
-  }) => Promise<void>;
+  onConfirm: (
+    payment: {
+      method: string;
+      markPaid: boolean;
+      amountCents: number;
+    },
+    useStampRewardId: string | null,
+    useSubscriptionId: string | null,
+  ) => Promise<void>;
 }) {
   const [method, setMethod] = useState("CASH");
   const [markPaid, setMarkPaid] = useState(canHandlePayment);
   const [amount, setAmount] = useState(centsToInput(appointment.priceCents));
+  const [stampRewards, setStampRewards] = useState<
+    { id: string; label: string; cycleNumber: number }[]
+  >([]);
+  const [subscriptions, setSubscriptions] = useState<
+    {
+      subscriptionId: string;
+      planName: string;
+      included: number;
+      used: number;
+      remaining: number;
+      eligible: boolean;
+    }[]
+  >([]);
+  const [useStampRewardId, setUseStampRewardId] = useState("");
+  const [useSubscriptionId, setUseSubscriptionId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [rewardsResponse, subscriptionsResponse] = await Promise.all([
+        fetch(`/api/v1/admin/loyalty/appointments/${appointment.id}/stamp-rewards`),
+        fetch(`/api/v1/admin/subscriptions/appointments/${appointment.id}/options`),
+      ]);
+
+      if (rewardsResponse.ok) {
+        const body = (await rewardsResponse.json()) as {
+          rewards: { id: string; label: string; cycleNumber: number }[];
+        };
+        if (!cancelled) setStampRewards(body.rewards);
+      }
+
+      if (subscriptionsResponse.ok) {
+        const body = (await subscriptionsResponse.json()) as {
+          options: {
+            subscriptionId: string;
+            planName: string;
+            included: number;
+            used: number;
+            remaining: number;
+            eligible: boolean;
+          }[];
+        };
+        if (!cancelled) {
+          setSubscriptions(
+            body.options.filter(
+              (option) => option.eligible && option.remaining > 0,
+            ),
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [appointment.id]);
+
+  const coveredByBenefit = Boolean(useStampRewardId || useSubscriptionId);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
 
-    if (!canHandlePayment) {
-      // Barbeiro não opera caixa: o atendimento conclui com pagamento pendente.
+    if (coveredByBenefit || !canHandlePayment) {
       setBusy(true);
       try {
-        await onConfirm({
-          method: "CASH",
-          markPaid: false,
-          amountCents: appointment.priceCents,
-        });
+        await onConfirm(
+          {
+            method: "CASH",
+            markPaid: coveredByBenefit ? true : false,
+            amountCents: coveredByBenefit ? 0 : appointment.priceCents,
+          },
+          useStampRewardId || null,
+          useSubscriptionId || null,
+        );
       } catch {
         setError("Falha ao concluir.");
       } finally {
@@ -1144,7 +1221,7 @@ function CompletionModal({
 
     setBusy(true);
     try {
-      await onConfirm({ method, markPaid, amountCents });
+      await onConfirm({ method, markPaid, amountCents }, null, null);
     } catch {
       setError("Falha ao concluir.");
     } finally {
@@ -1173,7 +1250,59 @@ function CompletionModal({
       <form id="completion-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error ? <Alert variant="error">{error}</Alert> : null}
 
-        {canHandlePayment ? (
+        {subscriptions.length > 0 ? (
+          <FormField
+            label="Usar assinatura do cliente"
+            htmlFor="c-subscription"
+            hint="O atendimento é registrado sem cobrança e consome uma utilização."
+          >
+            <Select
+              id="c-subscription"
+              value={useSubscriptionId}
+              onChange={(event) => {
+                setUseSubscriptionId(event.target.value);
+                if (event.target.value) setUseStampRewardId("");
+              }}
+            >
+              <option value="">Não usar</option>
+              {subscriptions.map((option) => (
+                <option key={option.subscriptionId} value={option.subscriptionId}>
+                  {option.planName} — {option.remaining} de {option.included} restantes
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        ) : null}
+
+        {stampRewards.length > 0 ? (
+          <FormField
+            label="Usar benefício do cartão fidelidade"
+            htmlFor="c-stamp-reward"
+            hint="O atendimento é registrado sem cobrança e o benefício é consumido."
+          >
+            <Select
+              id="c-stamp-reward"
+              value={useStampRewardId}
+              onChange={(event) => {
+                setUseStampRewardId(event.target.value);
+                if (event.target.value) setUseSubscriptionId("");
+              }}
+            >
+              <option value="">Não usar</option>
+              {stampRewards.map((reward) => (
+                <option key={reward.id} value={reward.id}>
+                  {reward.label} (ciclo {reward.cycleNumber})
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        ) : null}
+
+        {coveredByBenefit ? (
+          <Alert variant="success">
+            Atendimento coberto pelo benefício. Nenhuma cobrança será registrada.
+          </Alert>
+        ) : canHandlePayment ? (
           <>
             <Alert variant="info">
               O estoque configurado será descontado. Se o pagamento estiver como

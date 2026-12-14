@@ -35,6 +35,7 @@ export type ServiceRow = {
   sortOrder: number;
   isActive: boolean;
   autoConsumeStock: boolean;
+  loyaltyPointsOverride: number | null;
   deletedAt: string | null;
   professionals: { id: string; displayName: string }[];
   consumption: { productId: string; productName: string; unit: string; quantity: number }[];
@@ -58,6 +59,7 @@ export async function listServicesForManagement(): Promise<ServiceRow[]> {
       sortOrder: true,
       isActive: true,
       autoConsumeStock: true,
+      loyaltyPointsOverride: true,
       deletedAt: true,
       category: { select: { name: true } },
       professionals: {
@@ -110,6 +112,7 @@ export async function listServicesForManagement(): Promise<ServiceRow[]> {
     sortOrder: row.sortOrder,
     isActive: row.isActive,
     autoConsumeStock: row.autoConsumeStock,
+    loyaltyPointsOverride: row.loyaltyPointsOverride,
     deletedAt: row.deletedAt?.toISOString() ?? null,
     professionals: row.professionals.map((p) => p.professional),
     consumption: row.consumption.map((c) => ({
@@ -215,6 +218,7 @@ export async function createService(
         sortOrder: input.sortOrder ?? 0,
         isActive: input.isActive ?? true,
         autoConsumeStock: input.autoConsumeStock ?? false,
+        loyaltyPointsOverride: input.loyaltyPointsOverride ?? null,
         professionals: {
           create: input.professionalIds.map((professionalId) => ({
             professionalId,
@@ -306,6 +310,9 @@ export async function updateService(
         ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
         ...(input.autoConsumeStock !== undefined
           ? { autoConsumeStock: input.autoConsumeStock }
+          : {}),
+        ...(input.loyaltyPointsOverride !== undefined
+          ? { loyaltyPointsOverride: input.loyaltyPointsOverride ?? null }
           : {}),
       },
     });

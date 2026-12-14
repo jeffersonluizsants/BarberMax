@@ -1,14 +1,18 @@
 import Link from "next/link";
 import {
   AlertTriangle,
+  Award,
   CalendarDays,
+  Crown,
   Package,
   ShieldCheck,
+  ShoppingBag,
   Users,
   Wallet,
 } from "lucide-react";
 import { requirePagePermission } from "@/server/auth/guards";
 import { getPlatformOverview } from "@/server/services/user-admin-service";
+import { getDashboardAlerts } from "@/server/services/report-service";
 import { formatCents } from "@/lib/format";
 
 export const metadata = { title: "Administração" };
@@ -17,6 +21,7 @@ export default async function AdminDashboardPage() {
   await requirePagePermission("platform:admin");
 
   const overview = await getPlatformOverview();
+  const alerts = await getDashboardAlerts();
 
   const cards = [
     {
@@ -38,7 +43,31 @@ export default async function AdminDashboardPage() {
       value: String(overview.appointments.total),
       hint: `${overview.appointments.completed} concluído(s) · ${overview.appointments.upcoming} em aberto`,
       icon: CalendarDays,
-      href: "/admin/usuarios",
+      href: "/painel/agenda",
+    },
+    {
+      label: "Pedidos em andamento",
+      value: String(alerts.pendingOrders),
+      hint: "loja · operação pendente",
+      icon: ShoppingBag,
+      href: "/admin/pedidos",
+    },
+    {
+      label: "Assinaturas ativas",
+      value: String(alerts.activeSubscriptions),
+      hint:
+        alerts.overdueSubscriptions > 0
+          ? `${alerts.overdueSubscriptions} inadimplente(s)`
+          : "sem inadimplência",
+      icon: Crown,
+      href: "/admin/assinaturas",
+    },
+    {
+      label: "Resgates a validar",
+      value: String(alerts.pendingRedemptions),
+      hint: `${alerts.availableStampRewards} benefício(s) do cartão`,
+      icon: Award,
+      href: "/admin/fidelidade",
     },
     {
       label: "Recebido",

@@ -378,6 +378,20 @@ export async function settlePendingTransaction(
           ...(params.method ? { method: params.method } : {}),
         },
       });
+
+      // Pontos/selo nascem agora, na mesma transação da confirmação.
+      const payment = await tx.payment.findUnique({
+        where: { id: current.paymentId },
+        select: { appointmentId: true, amountCents: true },
+      });
+
+      if (payment) {
+        const loyaltyService = await import("./loyalty-service");
+        await loyaltyService.awardAppointmentLoyalty(tx, {
+          appointmentId: payment.appointmentId,
+          actorUserId: actor.userId,
+        });
+      }
     }
 
     await writeAuditLog(tx, {
@@ -411,7 +425,14 @@ export async function cancelTransaction(
 
   const current = await prisma.financialTransaction.findUnique({
     where: { id: transactionId },
-    select: { id: true, status: true, amountCents: true, type: true, paymentId: true },
+    select: {
+      id: true,
+      status: true,
+      amountCents: true,
+      type: true,
+      paymentId: true,
+      appointmentId: true,
+    },
   });
 
   if (!current) throw errors.notFound("Lançamento não encontrado.");
@@ -435,6 +456,24 @@ export async function cancelTransaction(
       await tx.payment.update({
         where: { id: current.paymentId },
         data: { status: "CANCELED" },
+      });
+    }
+
+    /**
+     * Estorno de fidelidade: pontos e selo do atendimento são revertidos.
+     * Se o prêmio do ciclo já foi usado, a operação é bloqueada — integridade
+     * acima de automação.
+     */
+    if (
+      current.type === "INCOME" &&
+      current.status === "PAID" &&
+      current.appointmentId
+    ) {
+      const loyaltyService = await import("./loyalty-service");
+      await loyaltyService.reverseAppointmentLoyalty(tx, {
+        appointmentId: current.appointmentId,
+        actorUserId: actor.userId,
+        reason: `Estorno financeiro: ${reason.trim().slice(0, 200)}`,
       });
     }
 

@@ -124,31 +124,48 @@ com receita e três despesas. Bloqueado em produção.
 - Landing com catálogo real (preço, duração, profissionais).
 - Agendamento em 4 passos com horários livres em tempo real.
 - Área com próximos agendamentos, histórico, cancelar e reagendar.
+- **Fidelidade**: saldo, extrato, catálogo de recompensas e progresso.
+- **Cartão fidelidade**: 10 serviços pagos = 1 benefício, com histórico.
+- **Loja**: catálogo de produtos, carrinho e pedido com número.
+- **Meus pedidos**: status operacional e financeiro independentes.
+- **Meu plano**: planos mensais, utilização, mensalidades e cancelamento.
 - Cadastro, login, recuperação e troca de senha.
 
 ### Profissional
-- **Dashboard** com atendimentos do dia, faturamento, próximo cliente e alertas.
-- **Agenda** em dia, semana e mês; criação manual, reagendamento e bloqueios.
+- **Dashboard** com atendimentos do dia, faturamento pago, próximo cliente,
+  pendências de loja/fidelidade/assinaturas e alertas de estoque.
+- **Agenda** em dia, semana e mês; criação manual, reagendamento, bloqueios,
+  filtro por profissional e conclusão com benefício do cartão ou assinatura.
 - **Equipe** com cadastro de barbeiros e recepcionistas, login próprio, papéis,
   serviços habilitados, escala individual, ativação/desativação e senha temporária.
-- **Serviços** com preço, duração, buffers, profissionais e consumo de estoque.
+- **Serviços** com preço, duração, buffers, profissionais, consumo de estoque e
+  pontuação de fidelidade específica.
 - **Clientes** com busca, ficha e histórico de atendimentos.
-- **Estoque** com movimentações append-only, baixa automática e conciliação.
+- **Fidelidade** com pontos, selos, resgates a validar e uso de benefícios.
+- **Pedidos da loja** com separação, reserva, entrega, pagamento e estorno.
+- **Assinaturas** com mensalidades, inadimplência, renovação e cancelamento.
+- **Estoque** com movimentações append-only, reservas de pedido, baixa automática
+  e conciliação.
 - **Financeiro** com receitas, despesas, lucro, ticket médio e gráficos.
-- **Configurações** da barbearia e horários de funcionamento.
+- **Relatórios** de equipe, serviços, fidelidade, loja e assinaturas.
+- **Configurações** da barbearia, horários e reserva de pedidos.
 
 ### Barbeiro e recepcionista
 - **Barbeiro**: login próprio, apenas a própria agenda, conclui os próprios
   atendimentos; não vê financeiro, configurações, equipe nem a agenda de colegas.
 - **Recepcionista**: agenda geral, criação/reagendamento/cancelamento, cadastro
-  de clientes e pedidos; sem acesso ao financeiro, configurações ou gestão da equipe.
+  de clientes, pedidos e apoio na confirmação de pagamentos; sem acesso ao
+  financeiro completo, configurações ou gestão da equipe.
 
 ### Administrador master
 - Tudo do profissional, mais:
 - **Usuários**: criar, editar, ativar/desativar, redefinir senha e papéis.
+- **Fidelidade**: regras de pontos, meta do cartão e catálogo de recompensas.
+- **Assinaturas**: planos, assinantes, mensalidades e inadimplência.
+- **Pedidos**: visão global da loja.
 - **Auditoria**: filtros por ação, entidade e período, com antes × depois.
 - **Privacidade**: anonimização LGPD preservando o histórico financeiro.
-- **Indicadores** globais da plataforma.
+- **Relatórios** e **indicadores** globais da plataforma.
 
 ---
 
@@ -156,7 +173,7 @@ com receita e três despesas. Bloqueado em produção.
 
 | Verificação | Resultado |
 |---|---|
-| Testes automatizados | **152/152** |
+| Testes automatizados | **161/161** |
 | Fluxo HTTP de autenticação | 19/19 |
 | Fluxo HTTP de agendamento | 24/24 |
 | Fluxo HTTP de gestão | 28/28 |
@@ -164,6 +181,9 @@ com receita e três despesas. Bloqueado em produção.
 | Fluxo HTTP financeiro | 22/22 |
 | Fluxo HTTP administrativo | 19/19 |
 | Fluxo HTTP equipe e permissões | 23/23 |
+| Fluxo HTTP fidelidade e cartão | 13/13 |
+| Fluxo HTTP loja, pedidos e estoque | 14/14 |
+| Fluxo HTTP assinaturas | 13/13 |
 | Concorrência: 8 clientes no mesmo slot | 1 criado, 7 recusados |
 | Concorrência no build de produção | 1 criado, 7 recusados |
 | Conciliação estoque × ledger | 0 divergências |

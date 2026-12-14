@@ -7,7 +7,13 @@ import { LogoutButton } from "@/components/layout/logout-button";
 const NAV = [
   { href: "/admin", label: "Dashboard", permission: "platform:admin" as const },
   { href: "/admin/usuarios", label: "Usuários", permission: "users:read" as const },
+  { href: "/admin/fidelidade", label: "Fidelidade", permission: "loyalty:manage" as const },
+  { href: "/admin/recompensas", label: "Recompensas", permission: "loyalty:manage" as const },
+  { href: "/admin/pedidos", label: "Pedidos", permission: "orders:read" as const },
+  { href: "/admin/assinaturas", label: "Assinaturas", permission: "subscriptions:read" as const },
+  { href: "/admin/planos", label: "Planos", permission: "subscriptions:manage" as const },
   { href: "/admin/auditoria", label: "Auditoria", permission: "audit:read" as const },
+  { href: "/admin/relatorios", label: "Relatórios", permission: "reports:read" as const },
   { href: "/admin/privacidade", label: "Privacidade", permission: "users:deactivate" as const },
   { href: "/painel/financeiro", label: "Financeiro", permission: "finance:read" as const },
   { href: "/painel/estoque", label: "Estoque", permission: "stock:read" as const },

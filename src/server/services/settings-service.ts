@@ -41,6 +41,7 @@ export type SettingsView = {
   cancelMinHours: number;
   rescheduleMinHours: number;
   noShowFeeCents: number;
+  orderReservationTtlHours: number;
   aboutText: string | null;
 };
 
@@ -68,6 +69,7 @@ export async function getSettingsView(): Promise<SettingsView> {
       cancelMinHours: true,
       rescheduleMinHours: true,
       noShowFeeCents: true,
+      orderReservationTtlHours: true,
       aboutText: true,
     },
   });
@@ -111,6 +113,7 @@ export async function updateSettings(
         cancelMinHours: input.cancelMinHours,
         rescheduleMinHours: input.rescheduleMinHours,
         noShowFeeCents: input.noShowFeeCents,
+        orderReservationTtlHours: input.orderReservationTtlHours,
         aboutText: input.aboutText ?? null,
         updatedById: actor.userId,
       },

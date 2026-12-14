@@ -1,10 +1,21 @@
 import Link from "next/link";
-import { CalendarPlus, Scissors } from "lucide-react";
+import {
+  CalendarPlus,
+  Crown,
+  Gift,
+  Package,
+  Scissors,
+  ShoppingBag,
+  Star,
+} from "lucide-react";
 import { redirect } from "next/navigation";
 import { getAuthContext } from "@/server/auth/session";
 import { defaultHomeFor, type Role } from "@/domain/permissions";
 import { listCustomerAppointments } from "@/server/services/appointment-service";
 import { getBusinessSettings } from "@/server/services/availability-service";
+import { getWalletForUser } from "@/server/services/loyalty-service";
+import { getClientSubscriptionView } from "@/server/services/subscription-service";
+import { listCustomerOrders } from "@/server/services/store-service";
 import {
   AppointmentActions,
   AppointmentCard,
@@ -27,11 +38,22 @@ export default async function ClientAreaPage() {
     redirect(defaultHomeFor(roles));
   }
 
-  const [upcoming, history, settings] = await Promise.all([
-    listCustomerAppointments({ userId: context.user.id, scope: "upcoming" }),
-    listCustomerAppointments({ userId: context.user.id, scope: "history", limit: 20 }),
-    getBusinessSettings(),
-  ]);
+  const [upcoming, history, settings, wallet, subscriptionView, orders] =
+    await Promise.all([
+      listCustomerAppointments({ userId: context.user.id, scope: "upcoming" }),
+      listCustomerAppointments({ userId: context.user.id, scope: "history", limit: 20 }),
+      getBusinessSettings(),
+      getWalletForUser(context.user.id),
+      getClientSubscriptionView(context.user.id),
+      listCustomerOrders(context.user.id),
+    ]);
+
+  const activeOrders = orders.filter(
+    (order) => order.status !== "DELIVERED" && order.status !== "CANCELED",
+  ).length;
+  const availableStampRewards = wallet.stampRewards.filter(
+    (reward) => reward.status === "AVAILABLE",
+  ).length;
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-3xl px-5 py-8 sm:py-10">
@@ -64,6 +86,67 @@ export default async function ClientAreaPage() {
           <CalendarPlus className="size-4" aria-hidden />
           Novo agendamento
         </Link>
+      </section>
+
+      <section className="mt-7 grid gap-2 sm:grid-cols-2">
+        <HubCard
+          href="/minha-conta/fidelidade"
+          icon={Star}
+          label="Minha fidelidade"
+          value={`${wallet.balance} ponto(s)`}
+          hint={
+            wallet.nextReward
+              ? `${wallet.nextReward.missing} pts para ${wallet.nextReward.name}`
+              : "Veja suas recompensas"
+          }
+        />
+        <HubCard
+          href="/minha-conta/cartao"
+          icon={Gift}
+          label="Meu cartão fidelidade"
+          value={`${wallet.stampsInCycle}/${wallet.stampGoal}`}
+          hint={
+            availableStampRewards > 0
+              ? `${availableStampRewards} benefício(s) disponível(is)`
+              : "Complete os serviços e ganhe"
+          }
+        />
+        <HubCard
+          href="/minha-conta/recompensas"
+          icon={Gift}
+          label="Recompensas"
+          value={`${wallet.rewards.length} opções`}
+          hint="Resgatar com pontos"
+        />
+        <HubCard
+          href="/minha-conta/loja"
+          icon={ShoppingBag}
+          label="Minha loja"
+          value="Produtos"
+          hint="Comprar e retirar na barbearia"
+        />
+        <HubCard
+          href="/minha-conta/pedidos"
+          icon={Package}
+          label="Meus pedidos"
+          value={`${activeOrders} em andamento`}
+          hint="Acompanhar status e pagamento"
+        />
+        <HubCard
+          href="/minha-conta/plano"
+          icon={Crown}
+          label="Meu plano"
+          value={
+            subscriptionView.subscription
+              ? subscriptionView.subscription.planName
+              : "Sem assinatura"
+          }
+          hint={
+            subscriptionView.subscription
+              ? `${subscriptionView.subscription.remaining} serviço(s) restantes`
+              : "Conhecer planos mensais"
+          }
+        />
       </section>
 
       {/* Próximos */}
@@ -143,6 +226,38 @@ export default async function ClientAreaPage() {
         </Link>
       </p>
     </main>
+  );
+}
+
+function HubCard({
+  href,
+  icon: Icon,
+  label,
+  value,
+  hint,
+}: {
+  href: string;
+  icon: typeof Star;
+  label: string;
+  value: string;
+  hint: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="flex items-start gap-3 rounded-[var(--radius-card)] border border-ink-700 bg-ink-900 px-4 py-3.5 transition hover:border-brass-500/50 hover:bg-ink-800"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink-800 text-brass-400">
+        <Icon className="size-4" aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-xs uppercase tracking-wide text-ink-500">
+          {label}
+        </span>
+        <span className="mt-0.5 block truncate text-sm text-cream-100">{value}</span>
+        <span className="block truncate text-xs text-ink-400">{hint}</span>
+      </span>
+    </Link>
   );
 }
 

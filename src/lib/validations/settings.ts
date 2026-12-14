@@ -91,6 +91,7 @@ export const businessSettingsSchema = z.object({
   cancelMinHours: z.number().int().min(0).max(720),
   rescheduleMinHours: z.number().int().min(0).max(720),
   noShowFeeCents: z.number().int().min(0).max(10_000_000),
+  orderReservationTtlHours: z.number().int().min(1).max(720).default(48),
   aboutText: z.string().trim().max(3000).optional().nullable(),
 });
 

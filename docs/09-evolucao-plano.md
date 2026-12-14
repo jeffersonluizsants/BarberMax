@@ -229,3 +229,88 @@ Cada módulo: migration própria → serviços → API → UI → testes → rel
 - `scripts/test-team-flow.ps1`: 23 verificações HTTP (criação, primeiro acesso,
   troca de senha, escopo, 403s, desativação/reativação).
 - `typecheck` e `build` limpos.
+
+### Módulo B — Fidelidade e cartão ✅
+
+**Migration:** `20261214121000_loyalty`
+- `loyalty_programs`, `loyalty_transactions`, `loyalty_rewards`,
+  `loyalty_redemptions`, `service_stamps`, `stamp_rewards`.
+- Cache em `customers`; `services.loyalty_points_override`;
+  `appointments.used_stamp_reward_id`.
+
+**Regras**
+- Pontos somente em atendimento `COMPLETED` + pagamento `PAID`.
+- `UNIQUE(source_type, source_id, kind)` impede pontuar/estornar duas vezes.
+- Selo `UNIQUE(appointment_id)`; prêmio `UNIQUE(customer, cycle)`.
+- Resgate debita com `UPDATE ... WHERE loyalty_points >= custo`.
+- Estorno reverte pontos e selo; bloqueia se o prêmio já foi usado.
+- Atendimento coberto por benefício não gera novo selo nem receita.
+
+**Telas**
+- Cliente: `/minha-conta/fidelidade`, `/cartao`, `/recompensas`.
+- Profissional: `/painel/fidelidade` (validar resgates e usar benefícios).
+- Admin: `/admin/fidelidade` (regras), `/admin/recompensas` (catálogo).
+- Conclusão do atendimento permite usar o corte grátis do cartão.
+
+### Módulos C e D — Loja, pedidos e estoque ✅
+
+**Migration:** `20261214133000_store_orders`
+- `product_orders`, `product_order_items`, `stock_reservations`.
+- `products.is_visible_in_store`, `store_description`;
+  `business_settings.order_reservation_ttl_hours`;
+  `financial_transactions.order_id` (único); enum `ORDER_OUT`.
+
+**Regras**
+- Disponível = `current_stock - reservas ACTIVE`.
+- Confirmar separação reserva com lock do produto; cancelar libera;
+  entregar consome, baixa o estoque e registra `ORDER_OUT` sem receita.
+- Receita nasce só na confirmação do pagamento, com `UNIQUE(order_id)`.
+- Estorno cancela a receita e reverte pontos.
+- Reserva vencida é liberada e o pedido cancelado com motivo.
+
+**Telas**
+- Cliente: `/minha-conta/loja` (catálogo/carrinho) e `/pedidos` (dois status).
+- Profissional: `/painel/pedidos` (fila, pagamento, entrega, cancelamento).
+- Admin: `/admin/pedidos`; vitrine configurada no cadastro do produto.
+
+### Módulo E — Assinaturas ✅
+
+**Migrations:** `20261214141500_subscriptions` e
+`20261214142000_subscription_points`
+- `subscription_plans`, `subscription_plan_services`, `customer_subscriptions`,
+  `subscription_usages`, `subscription_payments`.
+- `appointments.covered_by_subscription_id`;
+  `financial_transactions.subscription_payment_id` (único);
+  `loyalty_programs.subscription_service_points`.
+
+**Regras**
+- Uma assinatura vigente por cliente (índice parcial no banco).
+- Consumo com lock e `UNIQUE(appointment_id)`; limite mensal conferido na
+  competência.
+- Serviço coberto não gera pagamento/receita; pontuação é configurável
+  (padrão 0) e não preenche o cartão de selos.
+- Mensalidade paga gera uma única receita e reativa benefícios; atraso suspende;
+  estorno cancela a receita e suspende; renovação gera nova competência.
+- Snapshots do plano preservam o contrato após edições.
+
+**Telas**
+- Cliente: `/minha-conta/plano` (planos, uso, mensalidades, cancelamento).
+- Profissional: `/painel/assinaturas` (receber, atrasar, estornar, renovar).
+- Admin: `/admin/assinaturas` e `/admin/planos` (CRUD comercial).
+- Conclusão do atendimento permite consumir a assinatura.
+
+### Módulos F e G — Relatórios, dashboards e acabamento ✅
+
+- `/painel/relatorios` e `/admin/relatorios`: produção por profissional,
+  receita paga, ticket médio, ocupação, cancelamentos/faltas, receita por
+  serviço, fidelidade, loja e assinaturas, com períodos de 30/90 dias.
+- Dashboard do painel ganhou pendências (pedidos, resgates, inadimplência,
+  lançamentos, benefícios) e faturamento passa a considerar receita paga.
+- Admin ganhou indicadores de pedidos, assinaturas e resgates.
+- Hub do cliente reúne fidelidade, cartão, recompensas, loja, pedidos e plano.
+- Comissão permanece apenas como campo preparatório em `professionals`.
+
+**Testes finais**
+- **161 testes automatizados** (15 arquivos).
+- Fluxos HTTP: equipe 23, fidelidade 13, pedidos/estoque 14, assinaturas 13.
+- `typecheck` e `build` limpos.
