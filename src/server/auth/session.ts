@@ -149,7 +149,10 @@ export async function getAuthContext(): Promise<AuthContext | null> {
   const roles = user.roles.map((r) => r.role.code);
 
   // Estende a janela de inatividade (deslizante), sem tocar na absoluta.
-  const isStaff = roles.some((r) => r === "PROFESSIONAL" || r === "ADMIN");
+  // Qualquer papel operacional recebe a janela curta de inatividade.
+  const isStaff = roles.some((role) =>
+    ["PROFESSIONAL", "BARBER", "RECEPTIONIST", "ADMIN"].includes(role),
+  );
   const idleTtl = isStaff ? STAFF_IDLE_TTL_MS : CLIENT_IDLE_TTL_MS;
   const newIdle = new Date(now + idleTtl);
   const nextExpiry = newIdle < session.expiresAt ? newIdle : session.expiresAt;

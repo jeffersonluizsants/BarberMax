@@ -213,7 +213,9 @@ export async function login(
   }
 
   const roles = user.roles.map((r) => r.role.code);
-  const isStaff = roles.some((r) => r === "PROFESSIONAL" || r === "ADMIN");
+  const isStaff = roles.some((role) =>
+    ["PROFESSIONAL", "BARBER", "RECEPTIONIST", "ADMIN"].includes(role),
+  );
 
   await createSession({
     userId: user.id,

@@ -1,24 +1,46 @@
-import { requirePagePermission } from "@/server/auth/guards";
+import {
+  getCurrentPermissions,
+  requireStaffAccess,
+  resolveAgendaScope,
+} from "@/server/auth/guards";
+import { can } from "@/domain/permissions";
 import { listAgendaRange } from "@/server/services/appointment-service";
-import { listProfessionalsForServices, listServicesForManagement } from "@/server/services/service-management";
+import {
+  listProfessionalsForServices,
+  listServicesForManagement,
+} from "@/server/services/service-management";
 import { getBusinessSettings } from "@/server/services/availability-service";
 import { AgendaBoard, type AgendaView } from "@/components/staff/agenda-board";
 import { monthGridRange, weekRange, daysBetween } from "@/domain/calendar";
-import { addDaysToDateString, toLocalDateString } from "@/domain/time";
-import { formatLongDate, formatShortDate } from "@/lib/format";
+import { toLocalDateString } from "@/domain/time";
+import { formatLongDate } from "@/lib/format";
 
 export const metadata = { title: "Agenda" };
 
 export default async function AgendaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; view?: string }>;
+  searchParams: Promise<{ date?: string; view?: string; professionalId?: string }>;
 }) {
-  await requirePagePermission("appointments:read:any");
-
-  const settings = await getBusinessSettings();
+  const context = await requireStaffAccess();
+  const permissions = await getCurrentPermissions();
   const params = await searchParams;
 
+  // Barbeiro é forçado ao próprio id; quem tem leitura ampla pode filtrar.
+  const scope = resolveAgendaScope(
+    context,
+    permissions,
+    params.professionalId ?? null,
+  );
+
+  const canReadAll = can(permissions, "appointments:read:any");
+  const canManage = can(permissions, "appointments:write");
+  const canTransition =
+    can(permissions, "appointments:transition") ||
+    can(permissions, "appointments:transition:own");
+  const canHandlePayment = can(permissions, "finance:write");
+
+  const settings = await getBusinessSettings();
   const today = toLocalDateString(new Date(), settings.timezone);
   const reference =
     params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : today;
@@ -43,10 +65,18 @@ export default async function AgendaPage({
     label = range.label;
   }
 
-  const agenda = await listAgendaRange({ start, end });
+  const agenda = await listAgendaRange({
+    start,
+    end,
+    professionalId: scope.professionalId,
+  });
 
   // Dados auxiliares para os modais.
-  const professionals = await listProfessionalsForServices();
+  const allProfessionals = await listProfessionalsForServices();
+  const professionals = canReadAll
+    ? allProfessionals
+    : allProfessionals.filter((professional) => professional.id === scope.professionalId);
+
   const allServices = await listServicesForManagement();
   const services = allServices
     .filter((service) => service.isActive && !service.deletedAt)
@@ -75,6 +105,11 @@ export default async function AgendaPage({
         appointments: agenda.appointments,
         professionals,
         services,
+        canManage,
+        canTransition,
+        canHandlePayment,
+        canFilter: canReadAll && allProfessionals.length > 1,
+        filterProfessionalId: scope.professionalId,
       }}
     />
   );

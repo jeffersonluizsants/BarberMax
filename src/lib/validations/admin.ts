@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { emailSchema, nameSchema, phoneSchema } from "./auth";
 
-export const roleSchema = z.enum(["CLIENT", "PROFESSIONAL", "ADMIN"]);
+export const roleSchema = z.enum([
+  "CLIENT",
+  "BARBER",
+  "RECEPTIONIST",
+  "PROFESSIONAL",
+  "ADMIN",
+]);
 
 export const userCreateSchema = z.object({
   name: nameSchema,

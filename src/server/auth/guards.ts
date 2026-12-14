@@ -3,6 +3,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { AppError, errors } from "@/lib/errors";
 import {
+  defaultHomeFor,
+  hasAnyPermission,
   hasPermission,
   permissionsForRoles,
   type Permission,
@@ -137,8 +139,23 @@ export async function requirePagePermission(
   const granted = permissionsForRoles(context.user.roles as Role[]);
 
   if (!hasPermission(granted, required)) {
-    // `notFound()` daria 404; o redirect mantém o usuário em área conhecida.
-    redirect("/");
+    // Redireciona para a área inicial do próprio usuário, não para a landing.
+    redirect(defaultHomeFor(context.user.roles as Role[]));
+  }
+
+  return context;
+}
+
+/**
+ * Acesso ao painel operacional: qualquer permissão de agenda serve.
+ * Permite que barbeiro (own) e recepção (any) compartilhem o mesmo shell.
+ */
+export async function requireStaffAccess(): Promise<AuthContext> {
+  const context = await requirePageAuth();
+  const granted = permissionsForRoles(context.user.roles as Role[]);
+
+  if (!hasAnyPermission(granted, ["appointments:read:any", "appointments:read:own"])) {
+    redirect(defaultHomeFor(context.user.roles as Role[]));
   }
 
   return context;
@@ -156,4 +173,55 @@ export function can(
   required: Permission | Permission[],
 ): boolean {
   return hasPermission(permissions, required);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Escopo de equipe
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Resolve o escopo de agenda do usuário.
+ *
+ * Quem tem `appointments:read:any` (proprietário, recepção, admin) vê tudo.
+ * Quem só tem `appointments:read:own` (barbeiro) é FORÇADO ao próprio id —
+ * mesmo que tente passar outro `professionalId` na requisição.
+ *
+ * Isso é autorização de dados, não só de rota: esconder o filtro na UI não
+ * impediria alguém de chamar a API com outro id.
+ */
+export function resolveAgendaScope(
+  context: AuthContext,
+  permissions: Set<Permission>,
+  requestedProfessionalId?: string | null,
+): { professionalId: string | null; restricted: boolean } {
+  if (hasPermission(permissions, "appointments:read:any")) {
+    return { professionalId: requestedProfessionalId ?? null, restricted: false };
+  }
+
+  if (hasPermission(permissions, "appointments:read:own")) {
+    if (!context.user.professionalId) {
+      throw errors.forbidden("Sua conta não está vinculada a um profissional.");
+    }
+    return { professionalId: context.user.professionalId, restricted: true };
+  }
+
+  throw errors.forbidden();
+}
+
+/** Pode alterar o status deste atendimento? */
+export function assertCanManageAppointment(
+  context: AuthContext,
+  permissions: Set<Permission>,
+  appointmentProfessionalId: string,
+): void {
+  if (hasPermission(permissions, "appointments:transition")) return;
+
+  if (
+    hasPermission(permissions, "appointments:transition:own") &&
+    context.user.professionalId === appointmentProfessionalId
+  ) {
+    return;
+  }
+
+  throw errors.forbidden("Você só pode alterar os próprios atendimentos.");
 }

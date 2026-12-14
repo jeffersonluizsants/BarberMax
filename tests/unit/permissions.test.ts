@@ -43,6 +43,44 @@ describe("permissions (RBAC)", () => {
       expect(hasPermission(permissions, "platform:admin")).toBe(false);
     });
 
+    it("barbeiro enxerga só a própria agenda e não toca em caixa/equipe", () => {
+      const permissions = permissionsForRoles(["BARBER"]);
+
+      expect(hasPermission(permissions, "appointments:read:own")).toBe(true);
+      expect(hasPermission(permissions, "appointments:transition:own")).toBe(true);
+
+      // Fronteiras: não vê agenda alheia, não gerencia, não mexe no dinheiro.
+      expect(hasPermission(permissions, "appointments:read:any")).toBe(false);
+      expect(hasPermission(permissions, "appointments:write")).toBe(false);
+      expect(hasPermission(permissions, "appointments:transition")).toBe(false);
+      expect(hasPermission(permissions, "team:read")).toBe(false);
+      expect(hasPermission(permissions, "finance:read")).toBe(false);
+      expect(hasPermission(permissions, "finance:write")).toBe(false);
+      expect(hasPermission(permissions, "settings:write")).toBe(false);
+      expect(hasPermission(permissions, "users:write")).toBe(false);
+    });
+
+    it("recepcionista opera agenda e cadastro, sem financeiro nem gestão", () => {
+      const permissions = permissionsForRoles(["RECEPTIONIST"]);
+
+      expect(hasPermission(permissions, "appointments:read:any")).toBe(true);
+      expect(hasPermission(permissions, "appointments:write")).toBe(true);
+      expect(hasPermission(permissions, "appointments:transition")).toBe(true);
+      expect(hasPermission(permissions, "customers:write")).toBe(true);
+
+      expect(hasPermission(permissions, "finance:read")).toBe(false);
+      expect(hasPermission(permissions, "finance:write")).toBe(false);
+      expect(hasPermission(permissions, "settings:write")).toBe(false);
+      expect(hasPermission(permissions, "team:write")).toBe(false);
+      expect(hasPermission(permissions, "users:read")).toBe(false);
+    });
+
+    it("proprietário gerencia a equipe", () => {
+      const permissions = permissionsForRoles(["PROFESSIONAL"]);
+      expect(hasPermission(permissions, "team:read")).toBe(true);
+      expect(hasPermission(permissions, "team:write")).toBe(true);
+    });
+
     it("admin tem todas as permissões", () => {
       const permissions = permissionsForRoles(["ADMIN"]);
       for (const permission of ALL_PERMISSIONS) {
@@ -89,6 +127,8 @@ describe("permissions (RBAC)", () => {
     it("direciona cada perfil para seu painel", () => {
       expect(defaultHomeFor(["CLIENT"])).toBe("/minha-conta");
       expect(defaultHomeFor(["PROFESSIONAL"])).toBe("/painel");
+      expect(defaultHomeFor(["BARBER"])).toBe("/painel/agenda");
+      expect(defaultHomeFor(["RECEPTIONIST"])).toBe("/painel/agenda");
       expect(defaultHomeFor(["ADMIN"])).toBe("/admin");
     });
 

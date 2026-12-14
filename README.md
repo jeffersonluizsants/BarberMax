@@ -129,11 +129,19 @@ com receita e três despesas. Bloqueado em produção.
 ### Profissional
 - **Dashboard** com atendimentos do dia, faturamento, próximo cliente e alertas.
 - **Agenda** em dia, semana e mês; criação manual, reagendamento e bloqueios.
+- **Equipe** com cadastro de barbeiros e recepcionistas, login próprio, papéis,
+  serviços habilitados, escala individual, ativação/desativação e senha temporária.
 - **Serviços** com preço, duração, buffers, profissionais e consumo de estoque.
 - **Clientes** com busca, ficha e histórico de atendimentos.
 - **Estoque** com movimentações append-only, baixa automática e conciliação.
 - **Financeiro** com receitas, despesas, lucro, ticket médio e gráficos.
 - **Configurações** da barbearia e horários de funcionamento.
+
+### Barbeiro e recepcionista
+- **Barbeiro**: login próprio, apenas a própria agenda, conclui os próprios
+  atendimentos; não vê financeiro, configurações, equipe nem a agenda de colegas.
+- **Recepcionista**: agenda geral, criação/reagendamento/cancelamento, cadastro
+  de clientes e pedidos; sem acesso ao financeiro, configurações ou gestão da equipe.
 
 ### Administrador master
 - Tudo do profissional, mais:
@@ -148,13 +156,14 @@ com receita e três despesas. Bloqueado em produção.
 
 | Verificação | Resultado |
 |---|---|
-| Testes automatizados | **149/149** |
+| Testes automatizados | **152/152** |
 | Fluxo HTTP de autenticação | 19/19 |
 | Fluxo HTTP de agendamento | 24/24 |
 | Fluxo HTTP de gestão | 28/28 |
 | Fluxo HTTP de estoque | 24/24 |
 | Fluxo HTTP financeiro | 22/22 |
 | Fluxo HTTP administrativo | 19/19 |
+| Fluxo HTTP equipe e permissões | 23/23 |
 | Concorrência: 8 clientes no mesmo slot | 1 criado, 7 recusados |
 | Concorrência no build de produção | 1 criado, 7 recusados |
 | Conciliação estoque × ledger | 0 divergências |

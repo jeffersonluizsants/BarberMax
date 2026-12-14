@@ -18,7 +18,12 @@ export default async function ClientAreaPage() {
   if (!context) redirect("/login");
 
   const roles = context.user.roles as Role[];
-  if (roles.includes("ADMIN") || roles.includes("PROFESSIONAL")) {
+  if (
+    roles.includes("ADMIN") ||
+    roles.includes("PROFESSIONAL") ||
+    roles.includes("BARBER") ||
+    roles.includes("RECEPTIONIST")
+  ) {
     redirect(defaultHomeFor(roles));
   }
 

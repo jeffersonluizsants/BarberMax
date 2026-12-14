@@ -26,12 +26,16 @@ type ApiError = { error?: { message: string; fieldErrors?: Record<string, string
 
 const ROLE_LABEL: Record<Role, string> = {
   CLIENT: "Cliente",
+  BARBER: "Barbeiro",
+  RECEPTIONIST: "Recepcionista",
   PROFESSIONAL: "Profissional",
   ADMIN: "Administrador",
 };
 
 const ROLE_TONE: Record<Role, "neutral" | "brass" | "danger"> = {
   CLIENT: "neutral",
+  BARBER: "brass",
+  RECEPTIONIST: "brass",
   PROFESSIONAL: "brass",
   ADMIN: "danger",
 };
@@ -142,7 +146,9 @@ export function UsersManager({
         >
           <option value="">Todos os papéis</option>
           <option value="CLIENT">Clientes</option>
-          <option value="PROFESSIONAL">Profissionais</option>
+          <option value="BARBER">Barbeiros</option>
+          <option value="RECEPTIONIST">Recepcionistas</option>
+          <option value="PROFESSIONAL">Proprietários</option>
           <option value="ADMIN">Administradores</option>
         </Select>
 
@@ -353,7 +359,9 @@ function CreateUserModal({
             onChange={(e) => setRole(e.target.value as Role)}
           >
             <option value="CLIENT">Cliente</option>
-            <option value="PROFESSIONAL">Profissional</option>
+            <option value="BARBER">Barbeiro</option>
+            <option value="RECEPTIONIST">Recepcionista</option>
+            <option value="PROFESSIONAL">Proprietário</option>
             <option value="ADMIN">Administrador</option>
           </Select>
         </FormField>
@@ -475,7 +483,7 @@ function UserDetailModal({
           </p>
 
           <div className="flex flex-wrap gap-2">
-            {(["CLIENT", "PROFESSIONAL", "ADMIN"] as Role[]).map((role) => {
+            {(["CLIENT", "BARBER", "RECEPTIONIST", "PROFESSIONAL", "ADMIN"] as Role[]).map((role) => {
               const active = roles.includes(role);
               const blocked = isSelf && role === "ADMIN" && active;
               return (

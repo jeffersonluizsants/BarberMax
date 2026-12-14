@@ -41,6 +41,15 @@ export type AgendaData = {
   appointments: AppointmentSummary[];
   professionals: { id: string; displayName: string }[];
   services: { id: string; name: string; durationMin: number; priceCents: number }[];
+  /** Pode criar, reagendar, bloquear e cancelar. */
+  canManage: boolean;
+  /** Pode confirmar/iniciar/concluir (barbeiro: só os próprios). */
+  canTransition: boolean;
+  /** Pode registrar pagamento na conclusão. */
+  canHandlePayment: boolean;
+  /** Pode filtrar a agenda por profissional. */
+  canFilter: boolean;
+  filterProfessionalId: string | null;
 };
 
 type ModalKind = "new" | "block" | "reschedule" | null;
@@ -82,6 +91,18 @@ export function AgendaBoard({ data }: { data: AgendaData }) {
       router.push(`/painel/agenda?view=${view}&date=${data.reference}`);
     },
     [data.reference, router],
+  );
+
+  const setProfessional = useCallback(
+    (professionalId: string) => {
+      const params = new URLSearchParams({
+        view: data.view,
+        date: data.reference,
+      });
+      if (professionalId) params.set("professionalId", professionalId);
+      router.push(`/painel/agenda?${params.toString()}`);
+    },
+    [data.view, data.reference, router],
   );
 
   async function transition(
@@ -138,6 +159,22 @@ export function AgendaBoard({ data }: { data: AgendaData }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {data.canFilter ? (
+            <Select
+              value={data.filterProfessionalId ?? ""}
+              onChange={(event) => setProfessional(event.target.value)}
+              aria-label="Filtrar por profissional"
+              className="w-44"
+            >
+              <option value="">Todos os profissionais</option>
+              {data.professionals.map((professional) => (
+                <option key={professional.id} value={professional.id}>
+                  {professional.displayName}
+                </option>
+              ))}
+            </Select>
+          ) : null}
+
           <div className="flex rounded-md border border-ink-600 p-0.5">
             {(["day", "week", "month"] as AgendaView[]).map((view) => (
               <button
@@ -180,14 +217,18 @@ export function AgendaBoard({ data }: { data: AgendaData }) {
             <ChevronRight aria-hidden />
           </Button>
 
-          <Button onClick={() => setModal("new")}>
-            <CalendarPlus aria-hidden />
-            <span className="hidden sm:inline">Agendar</span>
-          </Button>
-          <Button variant="secondary" onClick={() => setModal("block")}>
-            <Ban aria-hidden />
-            <span className="hidden sm:inline">Bloquear</span>
-          </Button>
+          {data.canManage ? (
+            <>
+              <Button onClick={() => setModal("new")}>
+                <CalendarPlus aria-hidden />
+                <span className="hidden sm:inline">Agendar</span>
+              </Button>
+              <Button variant="secondary" onClick={() => setModal("block")}>
+                <Ban aria-hidden />
+                <span className="hidden sm:inline">Bloquear</span>
+              </Button>
+            </>
+          ) : null}
         </div>
       </div>
 
@@ -252,6 +293,8 @@ export function AgendaBoard({ data }: { data: AgendaData }) {
                         timezone={data.timezone}
                         busy={busyId === appointment.id}
                         compact={data.view === "week"}
+                        canManage={data.canManage}
+                        canTransition={data.canTransition}
                         onTransition={transition}
                         onReschedule={() => {
                           setRescheduleTarget(appointment);
@@ -307,6 +350,7 @@ export function AgendaBoard({ data }: { data: AgendaData }) {
       {completionTarget ? (
         <CompletionModal
           appointment={completionTarget}
+          canHandlePayment={data.canHandlePayment}
           onClose={() => setCompletionTarget(null)}
           onConfirm={async (payment) => {
             await transition(completionTarget.id, "COMPLETED", payment);
@@ -325,6 +369,8 @@ function AgendaItem({
   timezone,
   busy,
   compact,
+  canManage,
+  canTransition,
   onTransition,
   onReschedule,
   onComplete,
@@ -333,12 +379,14 @@ function AgendaItem({
   timezone: string;
   busy: boolean;
   compact: boolean;
+  canManage: boolean;
+  canTransition: boolean;
   onTransition: (id: string, target: string) => void;
   onReschedule: () => void;
   onComplete: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const canAct = ["PENDING", "CONFIRMED", "IN_PROGRESS"].includes(appointment.status);
+  const canAct = canTransition && ["PENDING", "CONFIRMED", "IN_PROGRESS"].includes(appointment.status);
 
   return (
     <div className="rounded-md border border-ink-700 bg-ink-950/40">
@@ -400,28 +448,34 @@ function AgendaItem({
                 </Button>
               ) : null}
 
-              <Button size="sm" variant="secondary" disabled={busy} onClick={onReschedule}>
-                <CalendarClock aria-hidden />
-                Reagendar
-              </Button>
+              {canManage ? (
+                <Button size="sm" variant="secondary" disabled={busy} onClick={onReschedule}>
+                  <CalendarClock aria-hidden />
+                  Reagendar
+                </Button>
+              ) : null}
 
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => onTransition(appointment.id, "CANCELED")}
-              >
-                Cancelar
-              </Button>
+              {canManage ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => onTransition(appointment.id, "CANCELED")}
+                  >
+                    Cancelar
+                  </Button>
 
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => onTransition(appointment.id, "NO_SHOW")}
-              >
-                Faltou
-              </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => onTransition(appointment.id, "NO_SHOW")}
+                  >
+                    Faltou
+                  </Button>
+                </>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -1042,10 +1096,12 @@ function RescheduleModal({
 
 function CompletionModal({
   appointment,
+  canHandlePayment,
   onClose,
   onConfirm,
 }: {
   appointment: AppointmentSummary;
+  canHandlePayment: boolean;
   onClose: () => void;
   onConfirm: (payment: {
     method: string;
@@ -1054,7 +1110,7 @@ function CompletionModal({
   }) => Promise<void>;
 }) {
   const [method, setMethod] = useState("CASH");
-  const [markPaid, setMarkPaid] = useState(true);
+  const [markPaid, setMarkPaid] = useState(canHandlePayment);
   const [amount, setAmount] = useState(centsToInput(appointment.priceCents));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1062,6 +1118,23 @@ function CompletionModal({
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+
+    if (!canHandlePayment) {
+      // Barbeiro não opera caixa: o atendimento conclui com pagamento pendente.
+      setBusy(true);
+      try {
+        await onConfirm({
+          method: "CASH",
+          markPaid: false,
+          amountCents: appointment.priceCents,
+        });
+      } catch {
+        setError("Falha ao concluir.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
 
     const amountCents = parseMoneyToCents(amount);
     if (amountCents === null) {
@@ -1100,52 +1173,63 @@ function CompletionModal({
       <form id="completion-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
         {error ? <Alert variant="error">{error}</Alert> : null}
 
-        <Alert variant="info">
-          O estoque configurado será descontado. Se o pagamento estiver como
-          recebido, a receita entra no caixa agora.
-        </Alert>
+        {canHandlePayment ? (
+          <>
+            <Alert variant="info">
+              O estoque configurado será descontado. Se o pagamento estiver como
+              recebido, a receita entra no caixa agora.
+            </Alert>
 
-        <FormField label="Valor recebido" htmlFor="c-amount">
-          <Input
-            id="c-amount"
-            inputMode="decimal"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            required
-          />
-        </FormField>
+            <FormField label="Valor recebido" htmlFor="c-amount">
+              <Input
+                id="c-amount"
+                inputMode="decimal"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                required
+              />
+            </FormField>
 
-        <FormField label="Forma de pagamento" htmlFor="c-method">
-          <Select
-            id="c-method"
-            value={method}
-            onChange={(event) => setMethod(event.target.value)}
-            disabled={!markPaid}
-          >
-            {Object.entries(PAYMENT_METHOD_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </FormField>
+            <FormField label="Forma de pagamento" htmlFor="c-method">
+              <Select
+                id="c-method"
+                value={method}
+                onChange={(event) => setMethod(event.target.value)}
+                disabled={!markPaid}
+              >
+                {Object.entries(PAYMENT_METHOD_LABEL).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
 
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-200">
-          <input
-            type="checkbox"
-            checked={markPaid}
-            onChange={(event) => setMarkPaid(event.target.checked)}
-            className="size-4 rounded border-ink-600 bg-ink-900 accent-brass-500"
-          />
-          Pagamento recebido agora
-        </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-200">
+              <input
+                type="checkbox"
+                checked={markPaid}
+                onChange={(event) => setMarkPaid(event.target.checked)}
+                className="size-4 rounded border-ink-600 bg-ink-900 accent-brass-500"
+              />
+              Pagamento recebido agora
+            </label>
 
-        {!markPaid ? (
-          <p className="text-xs text-ink-400">
-            O atendimento será concluído e o valor ficará em{" "}
-            <strong className="text-cream-100">a receber</strong> no financeiro.
-          </p>
-        ) : null}
+            {!markPaid ? (
+              <p className="text-xs text-ink-400">
+                O atendimento será concluído e o valor ficará em{" "}
+                <strong className="text-cream-100">a receber</strong> no financeiro.
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <Alert variant="info">
+            O atendimento será concluído e o valor de{" "}
+            {formatCents(appointment.priceCents)} ficará em{" "}
+            <strong>a receber</strong>. A confirmação do pagamento é feita no
+            financeiro pela recepção ou pelo proprietário.
+          </Alert>
+        )}
       </form>
     </Modal>
   );

@@ -1,19 +1,38 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Scissors } from "lucide-react";
-import { getCurrentPermissions, requirePagePermission } from "@/server/auth/guards";
-import { getAuthContext } from "@/server/auth/session";
-import { can, type Permission } from "@/domain/permissions";
+import {
+  getCurrentPermissions,
+  requireStaffAccess,
+} from "@/server/auth/guards";
+import { can, defaultHomeFor, hasAnyPermission, type Permission, type Role } from "@/domain/permissions";
 import { LogoutButton } from "@/components/layout/logout-button";
 
-const NAV: { href: string; label: string; permission: Permission }[] = [
+type NavItem = {
+  href: string;
+  label: string;
+  /** Basta ter uma destas permissões. */
+  anyOf?: Permission[];
+  /** Exige esta permissão. */
+  permission?: Permission;
+};
+
+const NAV: NavItem[] = [
   { href: "/painel", label: "Dashboard", permission: "appointments:read:any" },
-  { href: "/painel/agenda", label: "Agenda", permission: "appointments:read:any" },
+  {
+    href: "/painel/agenda",
+    label: "Agenda",
+    anyOf: ["appointments:read:any", "appointments:read:own"],
+  },
   { href: "/painel/servicos", label: "Serviços", permission: "services:write" },
   { href: "/painel/clientes", label: "Clientes", permission: "customers:read" },
   { href: "/painel/estoque", label: "Estoque", permission: "stock:read" },
   { href: "/painel/financeiro", label: "Financeiro", permission: "finance:read" },
-  { href: "/painel/configuracoes", label: "Configurações", permission: "settings:write" },
+  { href: "/painel/equipe", label: "Equipe", permission: "team:read" },
+  {
+    href: "/painel/configuracoes",
+    label: "Configurações",
+    permission: "settings:write",
+  },
 ];
 
 export default async function StaffLayout({
@@ -21,22 +40,25 @@ export default async function StaffLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Admin opera o painel profissional também (acesso total).
-  const context = await requirePagePermission("appointments:read:any");
-
-  // Cliente puro não tem lugar aqui.
-  if (!context.user.roles.includes("ADMIN") && !context.user.roles.includes("PROFESSIONAL")) {
-    redirect("/minha-conta");
-  }
+  // Barbeiro (agenda própria), recepção (agenda geral), proprietário e admin
+  // compartilham o mesmo shell. O que cada um vê é filtrado por permissão.
+  const context = await requireStaffAccess();
 
   const permissions = await getCurrentPermissions();
-  const visibleNav = NAV.filter((item) => can(permissions, item.permission));
+  const homeHref = defaultHomeFor(context.user.roles as Role[]);
+  const visibleNav = NAV.filter((item) =>
+    item.anyOf
+      ? hasAnyPermission(permissions, item.anyOf)
+      : item.permission
+        ? can(permissions, item.permission)
+        : true,
+  );
 
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <aside className="border-b border-ink-700 bg-ink-900 lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between px-4 py-4">
-          <Link href="/painel" className="flex items-center gap-2.5">
+          <Link href={homeHref} className="flex items-center gap-2.5">
             <span className="grid size-8 place-items-center rounded-full border border-brass-500/40 bg-ink-950">
               <Scissors className="size-3.5 text-brass-400" aria-hidden />
             </span>

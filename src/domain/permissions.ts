@@ -24,10 +24,17 @@ export const PERMISSIONS = {
   "appointments:read:self": "Ver os próprios agendamentos",
   "appointments:create:self": "Agendar para si",
   "appointments:cancel:self": "Cancelar o próprio agendamento",
+  "appointments:read:own": "Ver a própria agenda como profissional",
   "appointments:read:any": "Ver a agenda de qualquer cliente",
   "appointments:write": "Criar e editar agendamentos de terceiros",
   "appointments:transition": "Confirmar, concluir, marcar falta ou bloquear",
+  "appointments:transition:own": "Concluir os próprios atendimentos",
   "schedule:write": "Configurar horários de funcionamento e bloqueios",
+
+  // Equipe
+  "team:read": "Consultar a equipe e o desempenho",
+  "team:write": "Cadastrar, editar e desativar funcionários",
+  "orders:read": "Consultar pedidos da loja",
 
   // Clientes
   "customers:read": "Consultar clientes",
@@ -58,16 +65,29 @@ export type Permission = keyof typeof PERMISSIONS;
 
 export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 
-export type Role = "CLIENT" | "PROFESSIONAL" | "ADMIN";
+export type Role =
+  | "CLIENT"
+  | "BARBER"
+  | "RECEPTIONIST"
+  | "PROFESSIONAL"
+  | "ADMIN";
 
 export const ROLES: Record<Role, { name: string; description: string }> = {
   CLIENT: {
     name: "Cliente",
     description: "Agenda serviços e acompanha o próprio histórico.",
   },
+  BARBER: {
+    name: "Barbeiro",
+    description: "Profissional com login próprio: vê e conclui a própria agenda.",
+  },
+  RECEPTIONIST: {
+    name: "Recepcionista",
+    description: "Opera a agenda e o atendimento, sem acesso ao financeiro.",
+  },
   PROFESSIONAL: {
-    name: "Profissional",
-    description: "Administra a operação da barbearia.",
+    name: "Proprietário",
+    description: "Administra a operação completa da barbearia.",
   },
   ADMIN: {
     name: "Administrador",
@@ -92,6 +112,37 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "appointments:cancel:self",
   ],
 
+  /**
+   * Barbeiro: enxerga só a própria agenda e conclui os próprios atendimentos.
+   * Não vê financeiro, configurações, equipe nem dados de outros barbeiros.
+   */
+  BARBER: [
+    "profile:read",
+    "profile:write",
+    "services:read",
+    "appointments:read:own",
+    "appointments:transition:own",
+    "customers:read",
+    "orders:read",
+  ],
+
+  /**
+   * Recepcionista: opera a agenda e o cadastro, mas sem financeiro,
+   * configurações ou gestão de equipe.
+   */
+  RECEPTIONIST: [
+    "profile:read",
+    "profile:write",
+    "services:read",
+    "appointments:read:any",
+    "appointments:write",
+    "appointments:transition",
+    "customers:read",
+    "customers:write",
+    "stock:read",
+    "orders:read",
+  ],
+
   PROFESSIONAL: [
     "profile:read",
     "profile:write",
@@ -101,6 +152,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "appointments:read:self",
     "appointments:create:self",
     "appointments:cancel:self",
+    "appointments:read:own",
+    "appointments:transition:own",
     "appointments:read:any",
     "appointments:write",
     "appointments:transition",
@@ -113,6 +166,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "finance:write",
     "settings:read",
     "settings:write",
+    "team:read",
+    "team:write",
+    "orders:read",
   ],
 
   ADMIN: ALL_PERMISSIONS,
@@ -142,6 +198,18 @@ export function hasPermission(
   return requiredList.every((permission) => set.has(permission));
 }
 
+/** Satisfaz se o usuário tiver QUALQUER uma das permissões listadas. */
+export function hasAnyPermission(
+  userPermissions: Iterable<Permission>,
+  required: Permission[],
+): boolean {
+  const set =
+    userPermissions instanceof Set
+      ? userPermissions
+      : new Set(userPermissions);
+  return required.some((permission) => set.has(permission));
+}
+
 /**
  * Alias seguro para uso na UI/servidor.
  * Recebe um conjunto de permissões já resolvido (nunca um papel cru).
@@ -152,5 +220,21 @@ export const can = hasPermission;
 export function defaultHomeFor(roles: Role[]): string {
   if (roles.includes("ADMIN")) return "/admin";
   if (roles.includes("PROFESSIONAL")) return "/painel";
+  if (roles.includes("BARBER")) return "/painel/agenda";
+  if (roles.includes("RECEPTIONIST")) return "/painel/agenda";
   return "/minha-conta";
 }
+
+/** Papéis que operam a barbearia (acessam o shell do painel). */
+export const STAFF_ROLES: Role[] = [
+  "PROFESSIONAL",
+  "BARBER",
+  "RECEPTIONIST",
+  "ADMIN",
+];
+
+/** Permissões que dão acesso ao painel operacional. */
+export const STAFF_ACCESS_PERMISSIONS: Permission[] = [
+  "appointments:read:any",
+  "appointments:read:own",
+];

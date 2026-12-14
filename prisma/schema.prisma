@@ -192,6 +192,21 @@ model Professional {
   photoUrl    String?  @map("photo_url") @db.VarChar(500)
   color       String   @default("#B08D57") @db.VarChar(7)
   isActive    Boolean  @default(true) @map("is_active")
+
+  // ── Cadastro de funcionário ─────────────────────────────────────────────
+  cpf              String?   @unique @db.VarChar(14)
+  phone            String?   @db.VarChar(20)
+  specialty        String?   @db.VarChar(120)
+  address          String?   @db.Text
+  hireDate         DateTime? @map("hire_date") @db.Date
+  /** Aparece como opção de escolha para o cliente no agendamento online. */
+  acceptsOnlineBooking Boolean @default(true) @map("accepts_online_booking")
+  /**
+   * Comissão em pontos-base (1000 = 10%). Preparado para o futuro módulo de
+   * comissões; NÃO é usado para calcular pagamento nesta fase.
+   */
+  commissionPercentBps Int @default(0) @map("commission_percent_bps")
+
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
