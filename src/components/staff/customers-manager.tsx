@@ -11,6 +11,7 @@ import { FormField } from "@/components/ui/field";
 import { Alert } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
 import { formatCents, formatDateTimePtBr } from "@/lib/format";
+import { formatBrazilianPhone } from "@/lib/phone";
 
 type ApiError = { error?: { message: string; fieldErrors?: Record<string, string[]> } };
 
@@ -268,7 +269,7 @@ function CustomerFormModal({
 
   const [name, setName] = useState(customer?.name ?? "");
   const [phone, setPhone] = useState(
-    customer ? formatPhoneInput(customer.phone) : "",
+    customer ? formatBrazilianPhone(customer.phone) : "",
   );
   const [email, setEmail] = useState(customer?.email ?? "");
   const [birthDate, setBirthDate] = useState(customer?.birthDate ?? "");
@@ -403,18 +404,4 @@ function CustomerFormModal({
       </form>
     </Modal>
   );
-}
-
-/** 5571999990001 → (71) 99999-0001 */
-function formatPhoneInput(stored: string): string {
-  const digits = stored.replace(/\D/g, "");
-  const local = digits.startsWith("55") ? digits.slice(2) : digits;
-
-  if (local.length === 11) {
-    return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
-  }
-  if (local.length === 10) {
-    return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
-  }
-  return stored;
 }

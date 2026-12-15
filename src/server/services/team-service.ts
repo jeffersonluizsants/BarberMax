@@ -7,6 +7,7 @@ import { generateTemporaryPassword } from "@/server/auth/temp-password";
 import { writeAuditLog } from "@/server/audit/log";
 import { ROLES, type Role } from "@/domain/permissions";
 import { TEAM_ROLES, type TeamRole } from "@/lib/validations/team";
+import { normalizeBrazilianPhone } from "@/lib/phone";
 
 /**
  * Gestão de equipe e permissões.
@@ -75,12 +76,11 @@ function normalizeCpf(value: string | null | undefined): string | null {
 /** Aceita máscara e normaliza para dígitos com DDI (55...). */
 function normalizePhone(value: string | null | undefined): string | null {
   if (!value) return null;
-  const digits = value.replace(/\D/g, "");
-  if (!digits) return null;
-  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) {
-    return digits;
-  }
-  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  if (!value.replace(/\D/g, "")) return null;
+
+  const normalized = normalizeBrazilianPhone(value);
+  if (normalized) return normalized;
+
   throw errors.validation("Telefone inválido.", {
     phone: ["Informe DDD + número."],
   });

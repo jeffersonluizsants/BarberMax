@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeBrazilianPhone } from "@/lib/phone";
 
 /** Esquemas compartilhados entre cliente e servidor. */
 
@@ -11,18 +12,23 @@ export const emailSchema = z
   .transform((value) => value.toLowerCase());
 
 /**
- * Telefone brasileiro. Aceita máscara e normaliza para apenas dígitos
+ * Telefone brasileiro. Aceita máscara, DDD + número (10 ou 11 dígitos) e,
+ * opcionalmente, DDI 55 (`+55 71 99999-0000`). Normaliza para apenas dígitos
  * com DDI (ex.: 5571999999999).
+ *
+ * A transformação é idempotente: aplicar o schema ao valor já normalizado
+ * devolve o mesmo valor. Isso permite validar no cliente e revalidar no
+ * servidor sem rejeitar o telefone (o formulário envia o valor transformado).
  */
 export const phoneSchema = z
   .string()
   .trim()
   .min(1, "Informe o telefone.")
-  .transform((value) => value.replace(/\D/g, ""))
-  .refine((digits) => digits.length === 10 || digits.length === 11, {
-    message: "Telefone deve ter 10 ou 11 dígitos (com DDD).",
+  .transform((value) => normalizeBrazilianPhone(value))
+  .refine((normalized) => normalized !== null, {
+    message: "Telefone inválido. Informe o DDD e o número (ex.: (71) 99999-0000).",
   })
-  .transform((digits) => `55${digits}`);
+  .transform((normalized) => normalized as string);
 
 export const passwordSchema = z
   .string()
