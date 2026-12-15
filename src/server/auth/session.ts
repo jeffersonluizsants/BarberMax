@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { prisma } from "@/server/db/client";
 import { getEnv } from "@/lib/env";
@@ -106,7 +107,7 @@ export async function createSession(
  * Lê e valida a sessão atual.
  * Retorna `null` se ausente, revogada, expirada ou se o usuário estiver inativo.
  */
-export async function getAuthContext(): Promise<AuthContext | null> {
+export const getAuthContext = cache(async (): Promise<AuthContext | null> => {
   const store = await cookies();
   const token = store.get(cookieName())?.value;
   if (!token) return null;
@@ -179,7 +180,7 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       mustChangePassword: user.mustChangePassword,
     },
   };
-}
+});
 
 /** Revoga a sessão atual no banco e remove o cookie. */
 export async function destroyCurrentSession(): Promise<void> {

@@ -354,25 +354,25 @@ export function FinanceDashboard({
                   <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4a9d7c" stopOpacity={0.4} />
-                        <stop offset="100%" stopColor="#4a9d7c" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--chart-income)" stopOpacity={0.4} />
+                        <stop offset="100%" stopColor="var(--chart-income)" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="expenseFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#b5544a" stopOpacity={0.35} />
-                        <stop offset="100%" stopColor="#b5544a" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--chart-expense)" stopOpacity={0.35} />
+                        <stop offset="100%" stopColor="var(--chart-expense)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid stroke="#2b2f35" strokeDasharray="3 3" vertical={false} />
+                    <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
                     <XAxis
                       dataKey="date"
-                      stroke="#5c626c"
+                      stroke="var(--chart-axis)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
                       interval="preserveStartEnd"
                     />
                     <YAxis
-                      stroke="#5c626c"
+                      stroke="var(--chart-axis)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
@@ -381,12 +381,12 @@ export function FinanceDashboard({
                     />
                     <Tooltip
                       contentStyle={{
-                        background: "#16181b",
-                        border: "1px solid #2b2f35",
+                        background: "var(--chart-tooltip-bg)",
+                        border: "1px solid var(--chart-grid)",
                         borderRadius: 8,
                         fontSize: 12,
                       }}
-                      labelStyle={{ color: "#d9dde3" }}
+                      labelStyle={{ color: "var(--chart-tooltip-text)" }}
                       formatter={(value, name) => [
                         formatCents(Math.round(Number(value) * 100)),
                         String(name),
@@ -395,14 +395,14 @@ export function FinanceDashboard({
                     <Area
                       type="monotone"
                       dataKey="Receitas"
-                      stroke="#4a9d7c"
+                      stroke="var(--chart-income)"
                       strokeWidth={2}
                       fill="url(#incomeFill)"
                     />
                     <Area
                       type="monotone"
                       dataKey="Despesas"
-                      stroke="#b5544a"
+                      stroke="var(--chart-expense)"
                       strokeWidth={2}
                       fill="url(#expenseFill)"
                     />

@@ -57,6 +57,7 @@ export const productCreateSchema = z.object({
   /** Vitrine da loja: independente de estar ativo no controle interno. */
   isVisibleInStore: z.boolean().default(false),
   storeDescription: z.string().trim().max(2000).optional().nullable(),
+  subscriptionDiscountEligible: z.boolean().default(false),
 });
 
 export const productUpdateSchema = productCreateSchema

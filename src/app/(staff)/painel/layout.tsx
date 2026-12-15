@@ -6,6 +6,7 @@ import {
 } from "@/server/auth/guards";
 import { can, defaultHomeFor, hasAnyPermission, type Permission, type Role } from "@/domain/permissions";
 import { LogoutButton } from "@/components/layout/logout-button";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 type NavItem = {
   href: string;
@@ -70,8 +71,11 @@ export default async function StaffLayout({
               Barber<span className="text-brass-400">Max</span>
             </span>
           </Link>
-          <div className="lg:hidden">
-            <LogoutButton />
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <div className="lg:hidden">
+              <LogoutButton />
+            </div>
           </div>
         </div>
 

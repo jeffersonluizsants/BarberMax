@@ -3,6 +3,7 @@ import { ShieldCheck } from "lucide-react";
 import { getCurrentPermissions, requirePagePermission } from "@/server/auth/guards";
 import { can } from "@/domain/permissions";
 import { LogoutButton } from "@/components/layout/logout-button";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", permission: "platform:admin" as const },
@@ -40,8 +41,11 @@ export default async function AdminLayout({
             </span>
             <span className="font-display text-base text-cream-50">Admin</span>
           </Link>
-          <div className="lg:hidden">
-            <LogoutButton />
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <div className="lg:hidden">
+              <LogoutButton />
+            </div>
           </div>
         </div>
 

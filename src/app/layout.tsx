@@ -27,10 +27,21 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08090a",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#08090a" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f4ef" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
+
+/**
+ * Aplica o tema antes da primeira pintura.
+ *
+ * Precisa ser síncrono e inline: qualquer import de client component chegaria
+ * depois do HTML pintar e causaria "flash" claro→escuro.
+ */
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem("barbermax-theme");var t=s==="light"?"light":s==="dark"?"dark":"dark";var r=document.documentElement;r.classList.add(t);r.style.colorScheme=t;}catch(e){document.documentElement.classList.add("dark");}})();`;
 
 export default function RootLayout({
   children,
@@ -39,7 +50,14 @@ export default function RootLayout({
   getEnv();
 
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${playfair.variable}`}>
+    <html
+      lang="pt-BR"
+      className={`${inter.variable} ${playfair.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-dvh antialiased">
         <a
           href="#conteudo"

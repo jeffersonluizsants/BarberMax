@@ -671,6 +671,8 @@ function ProductFormModal({
   const [isVisibleInStore, setIsVisibleInStore] = useState(
     product?.isVisibleInStore ?? false,
   );
+  const [subscriptionDiscountEligible, setSubscriptionDiscountEligible] =
+    useState(product?.subscriptionDiscountEligible ?? false);
   const [storeDescription, setStoreDescription] = useState(
     product?.storeDescription ?? "",
   );
@@ -710,6 +712,7 @@ function ProductFormModal({
       isActive,
       isVisibleInStore,
       storeDescription: storeDescription.trim() || null,
+      subscriptionDiscountEligible,
       ...(!isEdit ? { initialQuantity: Number(initialQuantity) || 0 } : {}),
     };
 
@@ -907,6 +910,13 @@ function ProductFormModal({
             onChange={setIsVisibleInStore}
             label="Exibir na loja do cliente"
             description="Requer preço de venda definido."
+          />
+          <Switch
+            id="subscriptionDiscountEligible"
+            checked={subscriptionDiscountEligible}
+            onChange={setSubscriptionDiscountEligible}
+            label="Aceita desconto de assinatura"
+            description="Aplica o percentual do plano no checkout."
           />
           <Switch
             id="isActive"

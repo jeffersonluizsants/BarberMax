@@ -4,6 +4,7 @@ import { Scissors } from "lucide-react";
 import { getAuthContext } from "@/server/auth/session";
 import { defaultHomeFor, type Role } from "@/domain/permissions";
 import { LoginForm } from "@/components/forms/login-form";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export const metadata = { title: "Entrar" };
 
@@ -21,6 +22,9 @@ export default async function LoginPage() {
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(193,154,78,0.14),transparent_70%)]"
       />
+      <div className="absolute right-4 top-4 z-10">
+        <ThemeToggle />
+      </div>
 
       <div className="relative w-full max-w-sm">
         <Link href="/" className="mb-8 flex items-center justify-center gap-2.5">

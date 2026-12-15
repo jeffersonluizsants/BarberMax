@@ -3,6 +3,8 @@ import "server-only";
 import { prisma } from "@/server/db/client";
 import { AppError, errors } from "@/lib/errors";
 import { writeAuditLog } from "@/server/audit/log";
+import { getBusinessSettings } from "@/server/services/availability-service";
+import { toLocalDateString } from "@/domain/time";
 import type { Prisma } from "@/generated/prisma/client";
 import type { StoreOrderInput } from "@/lib/validations/orders";
 
@@ -49,6 +51,7 @@ export type OrderView = {
   paymentStatus: string;
   fulfillment: string;
   subtotalCents: number;
+  discountCents: number;
   totalCents: number;
   notes: string | null;
   reservationExpiresAt: string | null;
@@ -195,6 +198,7 @@ export async function placeOrder(params: {
       salePriceCents: true,
       trackStock: true,
       unit: true,
+      subscriptionDiscountEligible: true,
     },
   });
 
@@ -202,7 +206,23 @@ export async function placeOrder(params: {
     throw errors.validation("Um ou mais produtos não estão disponíveis.");
   }
 
+  const settings = await getBusinessSettings();
+  const today = toLocalDateString(new Date(), settings.timezone);
+  const todayDate = new Date(`${today}T00:00:00.000Z`);
+
+  const subscription = await prisma.customerSubscription.findFirst({
+    where: {
+      customerId: customer.id,
+      status: "ACTIVE",
+      currentPeriodStart: { lte: todayDate },
+      currentPeriodEnd: { gte: todayDate },
+    },
+    select: { id: true, productDiscountPercentBpsSnapshot: true },
+  });
+
   const reserved = await reservedQuantities(prisma, ids);
+
+  let subtotalCents = 0;
 
   const items = products.map((product) => {
     const quantity = quantities.get(product.id) ?? 0;
@@ -221,7 +241,17 @@ export async function placeOrder(params: {
       }
     }
 
-    const unitPriceCents = product.salePriceCents ?? 0;
+    const basePriceCents = product.salePriceCents ?? 0;
+    const discountBps =
+      subscription && product.subscriptionDiscountEligible
+        ? subscription.productDiscountPercentBpsSnapshot
+        : 0;
+    const unitPriceCents = Math.round(
+      (basePriceCents * (10_000 - discountBps)) / 10_000,
+    );
+
+    subtotalCents += Math.round(basePriceCents * quantity);
+
     return {
       productId: product.id,
       productNameSnapshot: product.name,
@@ -232,9 +262,10 @@ export async function placeOrder(params: {
     };
   });
 
-  const subtotalCents = items.reduce((sum, item) => sum + item.lineTotalCents, 0);
+  const totalCents = items.reduce((sum, item) => sum + item.lineTotalCents, 0);
+  const discountCents = Math.max(0, subtotalCents - totalCents);
 
-  if (subtotalCents <= 0) {
+  if (totalCents <= 0) {
     throw errors.validation("O pedido precisa ter valor maior que zero.");
   }
 
@@ -245,7 +276,9 @@ export async function placeOrder(params: {
         customerId: customer.id,
         fulfillment: params.input.fulfillment,
         subtotalCents,
-        totalCents: subtotalCents,
+        discountCents,
+        totalCents,
+        subscriptionId: subscription?.id ?? null,
         notes: params.input.notes ?? null,
         items: { create: items },
       },
@@ -261,6 +294,7 @@ export async function placeOrder(params: {
       after: {
         number: order.number,
         totalCents: order.totalCents,
+        discountCents,
         items: items.length,
       },
     });
@@ -288,6 +322,7 @@ const ORDER_SELECT = {
   paymentStatus: true,
   fulfillment: true,
   subtotalCents: true,
+  discountCents: true,
   totalCents: true,
   notes: true,
   reservationExpiresAt: true,
@@ -325,6 +360,7 @@ function toOrderView(row: OrderRow): OrderView {
     paymentStatus: row.paymentStatus,
     fulfillment: row.fulfillment,
     subtotalCents: row.subtotalCents,
+    discountCents: row.discountCents,
     totalCents: row.totalCents,
     notes: row.notes,
     reservationExpiresAt: row.reservationExpiresAt?.toISOString() ?? null,

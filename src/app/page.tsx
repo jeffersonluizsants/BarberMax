@@ -3,6 +3,7 @@ import { Clock, MapPin, Phone, Scissors } from "lucide-react";
 import { prisma } from "@/server/db/client";
 import { listPublicServices } from "@/server/services/catalog-service";
 import { CatalogHeading, ServiceCatalog } from "@/components/public/service-catalog";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 /** Landing pública com catálogo real (somente serviços ativos). */
 export default async function HomePage() {
@@ -54,6 +55,7 @@ export default async function HomePage() {
           <Link href="#servicos" className="hidden rounded-md px-3 py-2 text-sm text-ink-200 transition hover:text-cream-50 sm:block">
             Serviços
           </Link>
+          <ThemeToggle />
           <Link href="/login" className="rounded-md px-3 py-2 text-sm text-ink-200 transition hover:text-cream-50">
             Entrar
           </Link>

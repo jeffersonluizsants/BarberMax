@@ -552,9 +552,7 @@ export async function requestSubscription(params: {
       isActive: true,
       deletedAt: true,
     },
-  });
-
-  if (!plan || plan.deletedAt || !plan.isActive) {
+  });  if (!plan || plan.deletedAt || !plan.isActive) {
     throw errors.notFound("Plano indisponível.");
   }
 
@@ -583,6 +581,7 @@ export async function requestSubscription(params: {
         priceCentsSnapshot: plan.priceCents,
         includedServicesSnapshot: plan.includedServices,
         productDiscountPercentBpsSnapshot: plan.productDiscountPercentBps,
+        durationDaysSnapshot: plan.durationDays,
         status: "PENDING",
         currentPeriodStart: dateOnly(periodStart),
         currentPeriodEnd: dateOnly(periodEnd),
@@ -879,6 +878,7 @@ export async function renewSubscription(
       status: true,
       currentPeriodEnd: true,
       priceCentsSnapshot: true,
+      durationDaysSnapshot: true,
     },
   });
 
@@ -888,7 +888,10 @@ export async function renewSubscription(
   }
 
   const periodStart = addDays(isoDate(subscription.currentPeriodEnd), 1);
-  const periodEnd = addDays(periodStart, 29);
+  const periodEnd = addDays(
+    periodStart,
+    Math.max(1, subscription.durationDaysSnapshot) - 1,
+  );
 
   await prisma.$transaction(async (tx) => {
     await tx.customerSubscription.update({

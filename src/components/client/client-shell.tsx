@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Scissors } from "lucide-react";
 import { LogoutButton } from "@/components/layout/logout-button";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -37,7 +38,10 @@ export function ClientShell({
           </span>
         </Link>
 
-        <LogoutButton />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LogoutButton />
+        </div>
       </header>
 
       <div className="mt-6 border-b border-ink-700">

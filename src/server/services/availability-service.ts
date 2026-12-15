@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { prisma } from "@/server/db/client";
 import { AppError, errors } from "@/lib/errors";
 import type { AppointmentStatus, Prisma } from "@/generated/prisma/client";
@@ -32,14 +33,18 @@ export const BLOCKING_STATUSES: AppointmentStatus[] = [
   "IN_PROGRESS",
 ];
 
-async function getSettings(): Promise<{
+/**
+ * Configuração é lida em praticamente toda página. `cache` deduplica dentro da
+ * mesma requisição (layout + página + serviços), evitando idas extras ao banco.
+ */
+const getSettings = cache(async (): Promise<{
   timezone: string;
   slotGranularityMin: number;
   minLeadTimeMin: number;
   maxAdvanceDays: number;
   cancelMinHours: number;
   rescheduleMinHours: number;
-}> {
+}> => {
   const settings = await prisma.businessSetting.findUnique({
     where: { id: "1" },
     select: {
@@ -59,7 +64,7 @@ async function getSettings(): Promise<{
   }
 
   return settings;
-}
+});
 
 /**
  * Tipo mínimo de cliente de banco: aceita o PrismaClient global ou o

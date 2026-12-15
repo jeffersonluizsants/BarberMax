@@ -47,6 +47,7 @@ export type ProductRow = {
   trackStock: boolean;
   isVisibleInStore: boolean;
   storeDescription: string | null;
+  subscriptionDiscountEligible: boolean;
   isLowStock: boolean;
   stockValueCents: number;
   createdAt: string;
@@ -87,6 +88,7 @@ function toProductRow(row: {
   trackStock: boolean;
   isVisibleInStore: boolean;
   storeDescription: string | null;
+  subscriptionDiscountEligible: boolean;
   createdAt: Date;
   updatedAt: Date;
 }): ProductRow {
@@ -106,6 +108,7 @@ function toProductRow(row: {
     supplier: row.supplier,
     isVisibleInStore: row.isVisibleInStore,
     storeDescription: row.storeDescription,
+    subscriptionDiscountEligible: row.subscriptionDiscountEligible,
     isActive: row.isActive,
     trackStock: row.trackStock,
     isLowStock:
@@ -153,6 +156,7 @@ export async function listProducts(params?: {
       supplier: true,
       isVisibleInStore: true,
       storeDescription: true,
+      subscriptionDiscountEligible: true,
       isActive: true,
       trackStock: true,
       createdAt: true,
@@ -217,6 +221,8 @@ export async function createProduct(
         isActive: input.isActive,
         isVisibleInStore: input.isVisibleInStore ?? false,
         storeDescription: input.storeDescription ?? null,
+        subscriptionDiscountEligible:
+          input.subscriptionDiscountEligible ?? false,
       },
       select: { id: true, name: true },
     });
@@ -329,6 +335,9 @@ export async function updateProduct(
           : {}),
         ...(input.storeDescription !== undefined
           ? { storeDescription: input.storeDescription ?? null }
+          : {}),
+        ...(input.subscriptionDiscountEligible !== undefined
+          ? { subscriptionDiscountEligible: input.subscriptionDiscountEligible }
           : {}),
       },
     });

@@ -42,6 +42,91 @@
   --radius-card: 0.75rem;
 }
 
+/**
+ * Cores de gráfico.
+ *
+ * Ficam fora de `@theme` porque são consumidas como atributos SVG
+ * (`stroke="var(--chart-grid)"`), não como utilitários do Tailwind.
+ */
+:root {
+  --chart-grid: #2b2f35;
+  --chart-axis: #5c626c;
+  --chart-tooltip-bg: #16181b;
+  --chart-tooltip-text: #d9dde3;
+  --chart-income: #4a9d7c;
+  --chart-expense: #b5544a;
+}
+
+/**
+ * Modo claro.
+ *
+ * Os tokens do Tailwind viram variáveis CSS; aqui sobrescrevemos apenas os
+ * valores. Todos os utilitários (`bg-ink-950`, `text-cream-100`, ...) passam a
+ * refletir o tema automaticamente, sem duplicar classes nos componentes.
+ */
+html.light {
+  color-scheme: light;
+
+  --color-ink-950: #f6f4ef;
+  --color-ink-900: #ffffff;
+  --color-ink-800: #efece4;
+  --color-ink-700: #ded8cb;
+  --color-ink-600: #c8c0b0;
+  --color-ink-500: #a89f8d;
+  --color-ink-400: #7d7462;
+  --color-ink-300: #5f5748;
+  --color-ink-200: #484136;
+  --color-ink-100: #2e2921;
+  --color-ink-50: #1b1712;
+
+  /* "Creme" é o texto principal no tema escuro; no claro vira quase preto. */
+  --color-cream-50: #171310;
+  --color-cream-100: #211c16;
+  --color-cream-200: #2e2820;
+
+  /* Latão mais fechado para manter contraste sobre fundo claro. */
+  --color-brass-600: #5f4718;
+  --color-brass-500: #7d5f26;
+  --color-brass-400: #8f6d2e;
+  --color-brass-300: #6f5423;
+  --color-brass-200: #4f3d1a;
+
+  --color-status-pending: #8a6a2f;
+  --color-status-confirmed: #2f7a5d;
+  --color-status-progress: #346a9e;
+  --color-status-done: #6b6355;
+  --color-status-canceled: #a03f36;
+  --color-status-noshow: #7a477f;
+
+  --chart-grid: #e6e0d4;
+  --chart-axis: #7d7462;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-text: #2e2921;
+  --chart-income: #2f7a5d;
+  --chart-expense: #a03f36;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.light ::selection {
+  background-color: var(--color-brass-500);
+  color: #ffffff;
+}
+
+/* Texto sobre botões/realces dourados continua escuro no tema claro. */
+html.light .text-ink-950 {
+  color: #0c0a06;
+}
+
+/* Sombra suave no claro (a sombra forte do escuro fica "suja"). */
+html.light .surface-raised {
+  box-shadow:
+    0 1px 0 0 rgb(255 255 255 / 0.7) inset,
+    0 8px 24px -16px rgb(0 0 0 / 0.2);
+}
+
 @layer base {
   * {
     border-color: var(--color-ink-700);
@@ -50,6 +135,7 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    background-color: var(--color-ink-950);
   }
 
   body {
@@ -59,6 +145,7 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   /* Foco visível e consistente — acessibilidade não é opcional. */

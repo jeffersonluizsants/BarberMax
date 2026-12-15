@@ -502,27 +502,29 @@ enum StockMovementType {
 }
 
 model Product {
-  id               String    @id @default(uuid()) @db.Uuid
-  sku              String    @unique @db.VarChar(60)
-  name             String    @db.VarChar(140)
-  category         String?   @db.VarChar(80)
-  description      String?   @db.Text
-  unit             StockUnit @default(UN)
+  id                           String    @id @default(uuid()) @db.Uuid
+  sku                          String    @unique @db.VarChar(60)
+  name                         String    @db.VarChar(140)
+  category                     String?   @db.VarChar(80)
+  description                  String?   @db.Text
+  unit                         StockUnit @default(UN)
   // Cache do ledger. Verdade = soma de stock_movements.
-  currentStock     Decimal   @default(0) @map("current_stock") @db.Decimal(12, 3)
-  minStock         Decimal   @default(0) @map("min_stock") @db.Decimal(12, 3)
-  costCents        Int       @default(0) @map("cost_cents")
-  salePriceCents   Int?      @map("sale_price_cents")
-  supplier         String?   @db.VarChar(140)
-  imageUrl         String?   @map("image_url") @db.VarChar(500)
-  trackStock       Boolean   @default(true) @map("track_stock")
-  isActive         Boolean   @default(true) @map("is_active")
+  currentStock                 Decimal   @default(0) @map("current_stock") @db.Decimal(12, 3)
+  minStock                     Decimal   @default(0) @map("min_stock") @db.Decimal(12, 3)
+  costCents                    Int       @default(0) @map("cost_cents")
+  salePriceCents               Int?      @map("sale_price_cents")
+  supplier                     String?   @db.VarChar(140)
+  imageUrl                     String?   @map("image_url") @db.VarChar(500)
+  trackStock                   Boolean   @default(true) @map("track_stock")
+  isActive                     Boolean   @default(true) @map("is_active")
+  /// Participa do desconto de assinatura (produtos selecionados).
+  subscriptionDiscountEligible Boolean   @default(false) @map("subscription_discount_eligible")
   /// Aparece na loja do cliente.
-  isVisibleInStore Boolean   @default(false) @map("is_visible_in_store")
-  storeDescription String?   @map("store_description") @db.Text
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+  isVisibleInStore             Boolean   @default(false) @map("is_visible_in_store")
+  storeDescription             String?   @map("store_description") @db.Text
+  createdAt                    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt                    DateTime? @map("deleted_at") @db.Timestamptz(3)
 
   movements      StockMovement[]
   consumption    ServiceProductConsumption[]
@@ -899,7 +901,10 @@ model ProductOrder {
   paymentStatus        OrderPaymentStatus @default(PENDING) @map("payment_status")
   fulfillment          OrderFulfillment   @default(PICKUP)
   subtotalCents        Int                @map("subtotal_cents")
+  discountCents        Int                @default(0) @map("discount_cents")
   totalCents           Int                @map("total_cents")
+  /// Assinatura que aplicou desconto neste pedido.
+  subscriptionId       String?            @map("subscription_id") @db.Uuid
   notes                String?            @db.Text
   reservationExpiresAt DateTime?          @map("reservation_expires_at") @db.Timestamptz(3)
   confirmedAt          DateTime?          @map("confirmed_at") @db.Timestamptz(3)
@@ -917,6 +922,7 @@ model ProductOrder {
   customer     Customer              @relation(fields: [customerId], references: [id], onDelete: Restrict)
   items        ProductOrderItem[]
   reservations StockReservation[]
+  subscription CustomerSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   transaction  FinancialTransaction?
 
   @@index([status, createdAt])
@@ -1028,6 +1034,7 @@ model CustomerSubscription {
   priceCentsSnapshot                Int                @map("price_cents_snapshot")
   includedServicesSnapshot          Int                @map("included_services_snapshot")
   productDiscountPercentBpsSnapshot Int                @default(0) @map("product_discount_percent_bps_snapshot")
+  durationDaysSnapshot              Int                @default(30) @map("duration_days_snapshot")
   status                            SubscriptionStatus @default(PENDING)
   startedAt                         DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
   currentPeriodStart                DateTime           @map("current_period_start") @db.Date
@@ -1043,6 +1050,7 @@ model CustomerSubscription {
   usages       SubscriptionUsage[]
   payments     SubscriptionPayment[]
   appointments Appointment[]
+  orders       ProductOrder[]
 
   @@index([customerId, status])
   @@index([status, currentPeriodEnd])
