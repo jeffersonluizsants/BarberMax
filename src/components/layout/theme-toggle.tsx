@@ -24,10 +24,8 @@ function currentTheme(): Theme {
 
 export function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>("dark");
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     setTheme(currentTheme());
   }, []);
 
@@ -62,11 +60,8 @@ export function ThemeToggle({ className }: { className?: string }) {
         className,
       )}
     >
-      {mounted && theme === "light" ? (
-        <Moon className="size-4" aria-hidden />
-      ) : (
-        <Sun className="size-4" aria-hidden />
-      )}
+      <Sun className="theme-icon-sun size-4" aria-hidden />
+      <Moon className="theme-icon-moon size-4" aria-hidden />
     </button>
   );
 }

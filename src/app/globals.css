@@ -42,6 +42,15 @@
   --radius-card: 0.75rem;
 }
 
+/** Alternador de tema: o ícone certo aparece antes da hidratação (só CSS). */
+html:not(.light) .theme-icon-moon {
+  display: none;
+}
+
+html.light .theme-icon-sun {
+  display: none;
+}
+
 /**
  * Cores de gráfico.
  *
@@ -72,8 +81,8 @@ html.light {
   --color-ink-800: #efece4;
   --color-ink-700: #ded8cb;
   --color-ink-600: #c8c0b0;
-  --color-ink-500: #a89f8d;
-  --color-ink-400: #7d7462;
+  --color-ink-500: #7f7664;
+  --color-ink-400: #6a6252;
   --color-ink-300: #5f5748;
   --color-ink-200: #484136;
   --color-ink-100: #2e2921;
@@ -115,9 +124,9 @@ html.light ::selection {
   color: #ffffff;
 }
 
-/* Texto sobre botões/realces dourados continua escuro no tema claro. */
+/* Texto sobre botões/realces de latão: no claro o latão é mais fechado, então o texto vira branco. */
 html.light .text-ink-950 {
-  color: #0c0a06;
+  color: #ffffff;
 }
 
 /* Sombra suave no claro (a sombra forte do escuro fica "suja"). */
